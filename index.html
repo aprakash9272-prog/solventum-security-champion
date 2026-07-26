@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOLVENTUM: SECURITY CHAMPION</title>
+<style>
+  :root{
+    --bg:#050807;
+    --panel:#0b1410;
+    --green:#26ff8a;
+    --green-dim:#0f6b3c;
+    --amber:#ffb020;
+    --red:#ff3b4e;
+    --red-dim:#5c1420;
+    --blue:#3fa9ff;
+    --text:#d9f5e3;
+    --muted:#6f9081;
+    --border:#173427;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(38,255,138,0.06), transparent 45%),
+      radial-gradient(circle at 90% 20%, rgba(63,169,255,0.05), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Consolas','SF Mono','Courier New',monospace;
+    font-size:15px;
+    line-height:1.55;
+    padding-bottom:90px;
+  }
+  a{color:var(--blue);}
+  #statusBar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(5,10,8,0.96);
+    border-bottom:1px solid var(--border);
+    padding:10px 16px;
+    display:none;
+    backdrop-filter:blur(4px);
+  }
+  #statusBar.show{display:block;}
+  .status-grid{
+    max-width:1000px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:6px 18px;font-size:12.5px;
+  }
+  .status-grid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .status-label{color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-size:10.5px;}
+  .status-val{color:var(--green);font-weight:700;}
+  .meter{height:6px;border-radius:4px;background:#0e1a15;overflow:hidden;margin-top:2px;}
+  .meter-fill{height:100%;border-radius:4px;transition:width .5s ease;}
+
+  #app{max-width:900px;margin:0 auto;padding:18px 16px;}
+
+  .banner{
+    white-space:pre;
+    text-align:center;
+    color:var(--green);
+    font-size:12px;
+    line-height:1.3;
+    margin-bottom:6px;
+    text-shadow:0 0 8px rgba(38,255,138,0.35);
+  }
+  .boot-line{color:var(--green);margin:2px 0;font-size:13.5px;opacity:0;animation:fadeIn .25s ease forwards;}
+  .boot-line.pending{color:var(--muted);}
+  @keyframes fadeIn{to{opacity:1;}}
+  .flavor{color:var(--text);white-space:pre-line;margin:18px 0;font-size:14.5px;}
+
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+    margin-bottom:18px;
+  }
+
+  .field{margin-bottom:16px;}
+  .field label{display:block;color:var(--green);margin-bottom:6px;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;}
+  .field input[type=text]{
+    width:100%;background:#0c1712;border:1px solid var(--border);color:var(--text);
+    padding:10px 12px;border-radius:6px;font-family:inherit;font-size:14px;
+  }
+  .field input[type=text]:focus{outline:none;border-color:var(--green);}
+
+  .btn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;}
+  .team-btn{
+    background:#0c1712;border:1px solid var(--border);color:var(--text);
+    padding:12px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13.5px;text-align:left;
+    transition:.15s;
+  }
+  .team-btn:hover{border-color:var(--green);background:#0f1e18;}
+  .team-btn.selected{border-color:var(--green);background:rgba(38,255,138,0.1);color:var(--green);}
+
+  .primary-btn{
+    background:var(--green);color:#03170c;border:none;padding:11px 22px;border-radius:6px;
+    font-family:inherit;font-weight:700;cursor:pointer;font-size:14px;letter-spacing:0.3px;
+  }
+  .primary-btn:hover{background:#4dffa3;}
+  .primary-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  .alert-banner{
+    border-left:4px solid var(--amber);
+    background:rgba(255,176,32,0.06);
+    padding:14px 16px;border-radius:6px;margin-bottom:14px;
+  }
+  .alert-banner.sev-low{border-color:var(--blue);background:rgba(63,169,255,0.06);}
+  .alert-banner.sev-medium{border-color:var(--amber);background:rgba(255,176,32,0.06);}
+  .alert-banner.sev-high{border-color:var(--red);background:rgba(255,59,78,0.08);}
+  .alert-banner.sev-critical{border-color:var(--red);background:rgba(255,59,78,0.14);animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,59,78,0.0);}50%{box-shadow:0 0 18px rgba(255,59,78,0.25);}}
+  .alert-channel{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+  .alert-title{font-weight:700;font-size:15.5px;margin-bottom:6px;}
+  .alert-title.sev-critical{color:var(--red);}
+  .alert-title.sev-high{color:#ff8a95;}
+  .alert-title.sev-medium{color:var(--amber);}
+  .alert-title.sev-low{color:var(--blue);}
+  .alert-body{color:var(--text);white-space:pre-line;font-size:14px;}
+
+  .action-list{display:flex;flex-direction:column;gap:9px;margin-top:16px;}
+  .action-btn{
+    text-align:left;background:#0c1712;border:1px solid var(--border);color:var(--text);
+    padding:12px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;transition:.15s;
+  }
+  .action-btn:hover:not(:disabled){border-color:var(--green);background:#0f1e18;transform:translateX(2px);}
+  .action-btn:disabled{opacity:0.35;cursor:default;}
+
+  .outcome{
+    margin-top:16px;padding:14px 16px;border-radius:8px;font-size:14px;white-space:pre-line;
+  }
+  .outcome.best{background:rgba(38,255,138,0.1);border:1px solid var(--green);color:var(--green);}
+  .outcome.good{background:rgba(38,255,138,0.06);border:1px solid var(--green-dim);}
+  .outcome.poor{background:rgba(255,176,32,0.08);border:1px solid var(--amber);}
+  .outcome.bad{background:rgba(255,59,78,0.1);border:1px solid var(--red);color:#ffb3ba;}
+
+  .continue-row{margin-top:16px;text-align:right;}
+
+  #socHelpBtn{
+    position:fixed;bottom:22px;right:22px;z-index:60;
+    background:var(--red);color:#fff;border:none;border-radius:30px;
+    padding:12px 20px;font-family:inherit;font-weight:700;cursor:pointer;
+    box-shadow:0 4px 20px rgba(255,59,78,0.4);font-size:13.5px;display:none;
+  }
+  #socHelpBtn.show{display:block;}
+  #socHelpBtn:hover{background:#ff5c6d;}
+
+  #cmdRow{display:none;gap:8px;margin-top:14px;}
+  #cmdRow.show{display:flex;}
+  #cmdInput{
+    flex:1;background:#0c1712;border:1px solid var(--border);color:var(--text);
+    padding:9px 12px;border-radius:6px;font-family:inherit;font-size:13px;
+  }
+  #cmdInput:focus{outline:none;border-color:var(--green);}
+  #cmdRow button{
+    background:#0c1712;border:1px solid var(--border);color:var(--green);
+    padding:9px 16px;border-radius:6px;font-family:inherit;cursor:pointer;
+  }
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:100;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--panel);border:1px solid var(--green-dim);border-radius:12px;
+    max-width:520px;width:100%;padding:24px;box-shadow:0 0 40px rgba(38,255,138,0.15);
+  }
+  .modal h3{color:var(--red);margin:0 0 4px;font-size:15px;letter-spacing:1px;text-transform:uppercase;}
+  .modal .tier{color:var(--muted);font-size:11.5px;margin-bottom:14px;}
+  .modal .hint-line{color:var(--text);margin:8px 0;font-size:14px;}
+  .modal .hint-line::before{content:"✔ ";color:var(--green);}
+  .modal-actions{margin-top:18px;text-align:right;display:flex;gap:10px;justify-content:flex-end;}
+  .ghost-btn{background:transparent;border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:6px;font-family:inherit;cursor:pointer;}
+  .ghost-btn:hover{border-color:var(--green);}
+
+  .promo-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:110;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .promo-overlay.show{display:flex;}
+  .promo-card{
+    background:linear-gradient(160deg,#0c1e14,#050a08);
+    border:1px solid var(--green);border-radius:14px;max-width:560px;width:100%;
+    padding:34px 28px;text-align:center;box-shadow:0 0 60px rgba(38,255,138,0.25);
+  }
+  .promo-card .rank-icon{font-size:42px;margin-bottom:6px;}
+  .promo-card h2{color:var(--green);margin:0 0 4px;letter-spacing:1px;font-size:22px;text-shadow:0 0 12px rgba(38,255,138,0.5);}
+  .promo-card .old-rank{color:var(--muted);font-size:12.5px;margin-bottom:14px;}
+  .promo-card p{color:var(--text);font-size:14px;text-align:left;white-space:pre-line;margin-bottom:18px;}
+
+  .portrait-box{text-align:center;margin:18px 0;}
+  #portraitCanvas{max-width:100%;border-radius:8px;border:1px solid var(--border);}
+  .cropper-wrap{display:flex;justify-content:center;margin-top:6px;}
+  #cropCanvas{border-radius:8px;background:#0c1712;cursor:grab;touch-action:none;max-width:100%;}
+  input[type=range]{accent-color:var(--green);}
+
+  .stat-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0;}
+  .stat-mini .box{background:#0c1712;border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;}
+  .stat-mini .box .num{color:var(--green);font-size:20px;font-weight:700;}
+  .stat-mini .box .lbl{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;}
+
+  footer{max-width:900px;margin:30px auto 0;padding:0 16px;color:var(--muted);font-size:11.5px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div id="statusBar">
+  <div class="status-grid" id="statusGrid"></div>
+</div>
+
+<div id="app"></div>
+
+<div id="cmdRowWrap"></div>
+
+<button id="socHelpBtn">🆘 SOC HELP</button>
+
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <h3>🆘 TIER-3 SOC GUIDANCE</h3>
+    <div class="tier">Senior SOC Engineer — advisory channel</div>
+    <div id="hintContent"></div>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="closeHelpBtn">Return to Mission</button>
+    </div>
+  </div>
+</div>
+
+<div class="promo-overlay" id="promoOverlay">
+  <div class="promo-card" id="promoCard"></div>
+</div>
+
+<footer>SOLVENTUM SECURITY OPERATIONS · Simulation runs entirely in your browser · Progress auto-saves locally</footer>
+
+<script>
+/* ================== DATA ================== */
+const HOSPITALS = [
+  "Chicago Regional Medical Center","St. Mary's Hospital – Dallas","Pacific Northwest Medical Center",
+  "Boston General Hospital","Miami Children's Hospital","Denver Health Campus",
+  "Solventum Research Institute – Minneapolis","Atlanta University Hospital","Seattle Trauma Center",
+  "Houston Medical Plaza","Phoenix Regional Health","Portland Surgical Center"
+];
+const STAFF = [
+  "Dr. Sarah Chen","Dr. James Whitfield","Dr. Amara Osei","Dr. Priya Nair","Nurse Kevin Alvarez",
+  "Dr. Michael Torres","Dr. Elena Rodriguez","Nurse Grace Kim","Dr. Daniel Foster","Dr. Layla Haddad"
+];
+const SYSTEMS = [
+  "Medical Imaging System (PACS)","Laboratory Information System","Patient Record System (EHR)",
+  "Infusion Pump Network","Anesthesia Monitoring System","Radiology Workstation",
+  "Pharmacy Dispensing System","Ventilator Telemetry Gateway"
+];
+const CISO = "Dr. Rebecca Hail, Global CISO";
+const SOC_DIRECTOR = "Marcus Delgado, SOC Director";
+
+const RANKS = [
+  {name:"Security Intern", icon:"🔰"},
+  {name:"Security Analyst", icon:"🛡️"},
+  {name:"Senior Analyst", icon:"🕵️"},
+  {name:"Security Engineer", icon:"⚙️"},
+  {name:"Senior Security Engineer", icon:"🔧"},
+  {name:"Incident Commander", icon:"🚨"},
+  {name:"Global Security Lead", icon:"🌐"},
+  {name:"Cyber Defence Commander", icon:"⚔️"},
+  {name:"Healthcare Security Guardian", icon:"🏥"},
+  {name:"SOLVENTUM SECURITY CHAMPION", icon:"🏆"}
+];
+const MISSIONS_PER_RANK = 3;
+
+const TEAMS = [
+  "Endpoint Security","SOC Analyst","Incident Response","Identity Security","Cloud Security",
+  "OT / Medical Devices","Threat Hunting","Vulnerability Management","Network Security","Security Engineering",
+  "IT Support / Help Desk","All Staff / General Employee","Human Resources","Finance & Accounting",
+  "Legal & Compliance","Marketing & Communications","Sales","Clinical Staff (Nurses & Doctors)",
+  "Manufacturing & Operations","Customer Support","Executive Leadership","Research & Development"
+];
+
+const TECH_TEAMS = new Set([
+  "Endpoint Security","SOC Analyst","Incident Response","Identity Security","Cloud Security",
+  "OT / Medical Devices","Threat Hunting","Vulnerability Management","Network Security",
+  "Security Engineering","IT Support / Help Desk"
+]);
+function isTechnicalTeam(){ return TECH_TEAMS.has(state.team); }
+
+const TEAM_RESPONSIBILITY = {
+  "Endpoint Security":"protecting over 100,000 enterprise endpoints across Solventum's global healthcare environment",
+  "SOC Analyst":"monitoring and triaging security events across Solventum's global threat landscape",
+  "Incident Response":"leading the response to Solventum's most critical security incidents",
+  "Identity Security":"safeguarding every login, credential, and identity across Solventum's workforce",
+  "Cloud Security":"securing the cloud infrastructure that keeps hospitals connected worldwide",
+  "OT / Medical Devices":"protecting the medical devices that keep patients safe every hour of every day",
+  "Threat Hunting":"hunting hidden threats before they ever become incidents",
+  "Vulnerability Management":"closing the security gaps attackers look for first",
+  "Network Security":"defending the network backbone connecting every hospital and clinic",
+  "Security Engineering":"building the defenses that protect Solventum at scale",
+  "IT Support / Help Desk":"keeping every employee's device, access, and account secure",
+  "All Staff / General Employee":"being the first line of defense against everyday cyber threats",
+  "Human Resources":"protecting employee records and safeguarding sensitive hiring and personnel data",
+  "Finance & Accounting":"protecting financial systems and preventing fraud across Solventum",
+  "Legal & Compliance":"ensuring Solventum meets its privacy, security, and regulatory obligations",
+  "Marketing & Communications":"protecting Solventum's brand and public-facing channels from compromise",
+  "Sales":"protecting customer and partner data across every deal you touch",
+  "Clinical Staff (Nurses & Doctors)":"keeping patient care running safely and securely at the bedside",
+  "Manufacturing & Operations":"protecting the plant floor and production systems that manufacture medical products",
+  "Customer Support":"protecting customer accounts and sensitive support interactions",
+  "Executive Leadership":"setting the tone for security culture across the entire organization",
+  "Research & Development":"protecting Solventum's innovations and confidential research data"
+};
+
+function rand(n){return Math.floor(Math.random()*n);}
+function pick(arr){return arr[rand(arr.length)];}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = rand(i+1);
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+function getScenario(type){ return SCENARIOS.find(s=>s.type===type); }
+function ctxGen(){
+  return {
+    hospital: pick(HOSPITALS),
+    staff: pick(STAFF),
+    system: pick(SYSTEMS)
+  };
+}
+
+const TONE_LINES = {
+  best: [
+    "Outstanding work, {name}. Your rapid, precise response shut this down before real damage occurred.",
+    "Excellent judgement, {name}. The SOC is already calling this a textbook response.",
+    "The Chief Information Security Officer personally recognized your quick action.",
+    "Flawless execution, {name}. Patient care was never at risk because of your decision."
+  ],
+  good: [
+    "Solid decision, {name}. The situation is contained, though it took a bit more effort than it should have.",
+    "Good instincts, {name}. The SOC backed up your call and the incident is under control.",
+    "You handled that well, {name}. A few rough edges, but the outcome is safe."
+  ],
+  poor: [
+    "That approach cost you time, {name}. The team recovered, but it was closer than it needed to be.",
+    "Risky call, {name}. It worked out this time — leadership noticed the delay.",
+    "Not your best moment, {name}. The threat lingered longer than it should have."
+  ],
+  bad: [
+    "That decision has consequences, {name}. The incident escalated and the SOC had to step in.",
+    "This one hurt, {name}. Leadership is asking hard questions about the response time.",
+    "Serious miss, {name}. Patient systems were put at unnecessary risk."
+  ]
+};
+
+function toneLine(tone,name){
+  return pick(TONE_LINES[tone]).replace("{name}", name);
+}
+
+function qualityEffect(quality){
+  switch(quality){
+    case 'best': return {rep:10, threat:-18, hosp:12, neutralized:true};
+    case 'good': return {rep:5, threat:-8, hosp:6, neutralized:true};
+    case 'poor': return {rep:-4, threat:6, hosp:-6, neutralized:false};
+    case 'bad':  return {rep:-12, threat:22, hosp:-18, neutralized:false};
+  }
+}
+
+/* ================== SCENARIOS ================== */
+const SCENARIOS = [
+{type:'suspicious_usb', minRank:0, teams:'universal', easy:true, channel:'SOC ALERT', sev:'medium', icon:'🔌',
+ title:c=>`Suspicious USB Device Detected — ${c.hospital}`,
+ narrative:c=>`A front-desk workstation at ${c.hospital} just registered a new USB mass-storage device. Endpoint telemetry shows it was inserted by ${c.staff}, who says they "found it in the parking lot" and plugged it in to see whose it was.`,
+ actions:[
+  {label:'🛡 Isolate the endpoint immediately, then investigate in a sandbox', quality:'best', detail:'You isolate the machine before any payload can call out. Sandbox analysis confirms an autorun-based dropper. Zero spread.'},
+  {label:'📊 Check Splunk for process activity since insertion', quality:'good', detail:'Logs show a suspicious LNK execution. You isolate the host just in time — no lateral movement detected.'},
+  {label:'👤 Contact the staff member for more detail first', quality:'poor', detail:'While you gather details, the dropper finishes staging. You isolate the host, but a few minutes were lost.'},
+  {label:'⚡ Ignore it — probably nothing', quality:'bad', detail:'The dropper beacons out to a known C2 range within minutes. The SOC has to scramble a full response.'}
+ ],
+ hints:['Unknown removable media should never be trusted, even out of curiosity.','Think about autorun/LNK-based execution before the drive is even opened.','Containment before curiosity — isolate first, ask questions second.','Check for any process spawned right after the device was inserted.']
+},
+{type:'compromised_account', minRank:0, teams:'universal', easy:true, channel:'OKTA ALERT', sev:'high', icon:'🔑',
+ title:c=>`Anomalous Login — ${c.staff}'s Account`,
+ narrative:c=>`Okta flags a login for ${c.staff} from a country they've never logged in from, 40 minutes after ${c.staff} clicked a link in a phishing email. MFA was satisfied via a push notification the user doesn't remember approving.`,
+ actions:[
+  {label:'🚨 Force session revoke, reset credentials, and re-enroll MFA', quality:'best', detail:'You kill the active session instantly and rotate credentials. The attacker is locked out before touching any patient data.'},
+  {label:'🔎 Check identity logs for what the session accessed', quality:'good', detail:'You find the session viewed two records before you revoke it. Damage is minimal and fully documented for compliance.'},
+  {label:'👤 Call the user to confirm before taking action', quality:'poor', detail:'The user confirms it wasn\'t them — but by the time you act, the attacker enumerated several patient records.'},
+  {label:'⚡ Assume it\'s a false positive and close the alert', quality:'bad', detail:'The attacker pivots to the EHR platform using the still-valid session. This becomes a full incident.'}
+ ],
+ hints:['MFA fatigue attacks rely on users approving pushes without thinking.','Session revocation should happen before investigation, not after.','Check what the identity actually touched once authenticated.','Geo-velocity impossible travel is a strong signal on its own.']
+},
+{type:'malware_outbreak', minRank:0, teams:'universal', channel:'CROWDSTRIKE DETECTION', sev:'high', icon:'🦠',
+ title:c=>`Malware Outbreak Spreading — ${c.hospital}`,
+ narrative:c=>`CrowdStrike Falcon reports the same hash executing on 6 workstations near the ${c.system} at ${c.hospital} within the last 12 minutes. The process tree shows a shared parent binary from a mapped network share.`,
+ actions:[
+  {label:'🚨 Isolate all affected endpoints via Falcon network containment', quality:'best', detail:'Network containment stops the spread cold. Forensics confirms the source share and you close it off before any imaging systems are touched.'},
+  {label:'🔎 Hunt for the same hash across the environment first', quality:'good', detail:'You find 3 more silent infections during the hunt, then contain everything together in one sweep.'},
+  {label:'📊 Check Splunk logs before isolating anything', quality:'poor', detail:'Good data, but the outbreak reaches 2 more machines while you review logs before containing.'},
+  {label:'⚡ Wait for it to auto-remediate via antivirus', quality:'bad', detail:'The malware disables local AV on infected hosts and continues spreading toward the imaging network.'}
+ ],
+ hints:['Shared parent process across multiple hosts usually means a shared propagation vector.','Network containment isolates without destroying forensic evidence.','Hunting for the hash environment-wide before containing can catch silent infections.','A mapped network share is a common internal spread mechanism.']
+},
+{type:'medical_device_vuln', minRank:0, teams:'universal', channel:'VULNERABILITY MANAGEMENT', sev:'medium', icon:'🩺',
+ title:c=>`Critical Vulnerability on Connected Medical Device`,
+ narrative:c=>`A newly disclosed CVE (CVSS 9.1) affects the firmware running on ${c.system} units across ${c.hospital}. The vendor has no patch yet. These devices are actively in use in patient care.`,
+ actions:[
+  {label:'🛡 Apply compensating network segmentation immediately', quality:'best', detail:'You isolate the affected devices onto a restricted VLAN with tightly scoped ACLs. Clinical use continues uninterrupted with the exposure closed off.'},
+  {label:'🔎 Assess real-world exploitability before acting', quality:'good', detail:'You confirm exploitation requires local network access and apply targeted monitoring plus segmentation. Balanced and defensible.'},
+  {label:'📊 Log a ticket in ServiceNow and wait for the vendor patch', quality:'poor', detail:'The ticket sits in the queue for days while the devices remain exposed on the flat network.'},
+  {label:'⚡ Take the devices offline entirely', quality:'bad', detail:'Clinical staff can\'t use the equipment, delaying patient care. Executives are furious about the disruption.'}
+ ],
+ hints:['Compensating controls exist for exactly this situation — patch unavailable, device can\'t go offline.','Segmentation can close exposure without disrupting clinical use.','Understand exploitability and attack path before deciding on disruption.','Taking life-supporting equipment offline has its own patient-safety cost.']
+},
+{type:'phishing_campaign', minRank:0, teams:'universal', easy:true, channel:'EMAIL SECURITY ALERT', sev:'medium', icon:'🎣',
+ title:c=>`Coordinated Phishing Campaign Detected`,
+ narrative:c=>`Email security flags 340 near-identical messages sent to staff across multiple sites, impersonating IT and urging an "urgent password reset" via a lookalike domain. 12 recipients have already clicked.`,
+ actions:[
+  {label:'🚨 Block the domain, purge the emails, and force-reset the 12 clicked accounts', quality:'best', detail:'You cut off the campaign at the source and lock down every exposed account before credentials can be reused.'},
+  {label:'🔎 Check Okta for logins tied to the exposed accounts', quality:'good', detail:'You catch one account already showing suspicious activity and contain it — the rest are reset in time.'},
+  {label:'📧 Send an org-wide warning email first', quality:'poor', detail:'Good awareness move, but 2 more employees click before the domain is blocked.'},
+  {label:'⚡ Let the automatic spam filter handle it', quality:'bad', detail:'The filter misses several variants. More employees fall for it before you finally intervene.'}
+ ],
+ hints:['Domain blocking and mailbox purge should happen before user outreach.','Anyone who clicked should be treated as potentially compromised, not just warned.','Check identity systems for signs credentials were already reused.','Speed matters more than messaging in an active campaign.']
+},
+{type:'critical_cve', minRank:1, teams:'technical', channel:'THREAT INTELLIGENCE FEED', sev:'high', icon:'🧨',
+ title:c=>`Actively Exploited CVE in the Wild`,
+ narrative:c=>`Threat intel confirms active exploitation of a remote code execution flaw in software running on several internet-facing servers supporting ${c.hospital}'s patient portal. Proof-of-concept exploit code is public.`,
+ actions:[
+  {label:'🚨 Emergency patch the internet-facing servers now', quality:'best', detail:'You push an emergency change through and patch before any scanning traffic from opportunistic attackers reaches you.'},
+  {label:'🔎 Check Splunk for exploitation attempts already in progress', quality:'good', detail:'You find and block a handful of scan attempts, then patch cleanly with no impact.'},
+  {label:'📊 Schedule the patch for the next maintenance window', quality:'poor', detail:'An opportunistic scanner finds the flaw first and drops a webshell before your window arrives.'},
+  {label:'⚡ Assume WAF rules already cover it', quality:'bad', detail:'The WAF signature doesn\'t match this exploit variant. Attackers gain a foothold on the portal server.'}
+ ],
+ hints:['Public PoC code shrinks your patch window dramatically.','Internet-facing + RCE + active exploitation means emergency change, not standard change control.','Check for exploitation attempts, not just theoretical risk.','Never assume a generic control covers a specific new exploit without verifying.']
+},
+{type:'crowdstrike_detection', minRank:0, teams:'universal', channel:'CROWDSTRIKE DETECTION', sev:'high', icon:'🐾',
+ title:c=>`Suspicious Encryption Activity — ${c.hospital}`,
+ narrative:c=>`🔴 HIGH PRIORITY. Emergency Department, ${c.hospital}. ${c.staff} is unable to access patient records. CrowdStrike reports suspicious mass file-rename and encryption-pattern activity on the file server. Surgeries begin in 27 minutes.`,
+ actions:[
+  {label:'🚨 Network-isolate the file server immediately', quality:'best', detail:'You cut the server off before encryption completes. Backups restore the handful of affected files. Surgeries proceed on schedule.'},
+  {label:'🔎 Check the parent process and process tree first', quality:'good', detail:'You confirm ransomware behavior fast, then isolate. A small number of files are lost but the spread stops in time.'},
+  {label:'👤 Call the Emergency Department to keep them updated', quality:'poor', detail:'Good communication, but encryption continues while you\'re on the call. More files are affected.'},
+  {label:'⚡ Restart the server to see if it clears the issue', quality:'bad', detail:'The restart doesn\'t stop the encryption process, which resumes automatically. The situation worsens right before surgery.'}
+ ],
+ hints:['Mass file-rename plus encryption pattern is a strong ransomware indicator.','Isolate before you lose the race against encryption completing.','Check the parent process to confirm before committing to containment — but move fast.','Restarting a compromised host rarely helps and can trigger persistence mechanisms.']
+},
+{type:'insider_threat', minRank:1, teams:'universal', channel:'DLP ALERT', sev:'medium', icon:'🕶️',
+ title:c=>`Unusual Data Access Pattern — Internal User`,
+ narrative:c=>`DLP flags ${c.staff} downloading an unusually large volume of patient records from ${c.system} outside normal working hours, shortly after submitting their resignation.`,
+ actions:[
+  {label:'🔎 Review access logs and involve HR/Legal before acting', quality:'best', detail:'A careful, well-documented review confirms policy violation. Legal and HR handle it properly with full evidence chain intact.'},
+  {label:'📊 Check Splunk for what was actually accessed and exported', quality:'good', detail:'You scope the exposure precisely, which speeds up the eventual HR process significantly.'},
+  {label:'👤 Confront the employee directly yourself', quality:'poor', detail:'The employee deletes local copies before HR can secure the investigation properly.'},
+  {label:'⚡ Ignore it — they\'re leaving anyway', quality:'bad', detail:'The data leaves the building. This becomes a reportable data loss incident.'}
+ ],
+ hints:['Insider cases require HR and Legal involvement, not just technical response.','Scope exactly what was accessed before deciding next steps.','Never tip off a suspected insider before evidence is secured.','Departing-employee data access spikes are a classic insider risk pattern.']
+},
+{type:'ransomware', minRank:2, teams:'universal', channel:'INCIDENT BRIDGE', sev:'critical', icon:'🔒',
+ title:c=>`Active Ransomware Encryption In Progress`,
+ narrative:c=>`Multiple file servers at ${c.hospital} are actively being encrypted. A ransom note referencing patient data has appeared. The ${c.system} is affected. Executives are joining the incident bridge now.`,
+ actions:[
+  {label:'🚨 Trigger full incident response: isolate, activate IR plan, notify leadership', quality:'best', detail:'You execute the IR plan cleanly — segmentation stops the spread, clean backups are validated, and leadership gets accurate real-time updates. Hospital operations continue on backup workflows.'},
+  {label:'🔎 Identify patient zero and the initial access vector first', quality:'good', detail:'You trace it back to a compromised RDP endpoint and close it while containment runs in parallel.'},
+  {label:'📊 Focus on restoring from backup immediately', quality:'poor', detail:'You restore before fully containing — some restored systems get re-encrypted by the still-active threat actor.'},
+  {label:'⚡ Consider negotiating with the attackers directly', quality:'bad', detail:'Engaging without leadership, legal, and law enforcement involved violates policy and emboldens the attacker.'}
+ ],
+ hints:['Containment and initial access vector identification should happen in parallel, not sequentially.','Never restore from backup until the environment is actually contained.','Ransom negotiation is a legal/executive decision, never a unilateral technical one.','Validate backups are clean before trusting them.']
+},
+{type:'cloud_misconfig', minRank:2, teams:'technical', channel:'CLOUD SECURITY POSTURE ALERT', sev:'high', icon:'☁️',
+ title:c=>`Publicly Exposed Cloud Storage Bucket`,
+ narrative:c=>`Cloud security posture management flags a storage bucket containing de-identified research data from ${c.hospital} that was accidentally set to public read access during a recent deployment.`,
+ actions:[
+  {label:'🚨 Revoke public access immediately, then investigate access logs', quality:'best', detail:'You lock the bucket down in under two minutes and confirm from access logs that no external party retrieved the data in time.'},
+  {label:'🔎 Check access logs before changing anything', quality:'poor', detail:'While you review, automated internet scanners index the bucket. A small amount of data is confirmed accessed externally.'},
+  {label:'📊 File a ServiceNow ticket for the platform team to fix', quality:'bad', detail:'The bucket stays exposed for hours. This becomes a reportable exposure.'},
+  {label:'🛡 Revoke access AND deploy a policy-as-code guardrail to prevent recurrence', quality:'best', detail:'You fix the immediate issue and stop the entire class of misconfiguration from happening again across the org.'}
+ ],
+ hints:['Public cloud storage exposure needs immediate access revocation, not just logging review.','Check logs after containing, not instead of containing.','Consider whether this is a one-off fix or a systemic gap worth closing permanently.','Time-to-remediate matters — scanners index public buckets fast.']
+},
+{type:'vendor_breach', minRank:2, teams:'technical', channel:'THIRD-PARTY RISK ALERT', sev:'high', icon:'🤝',
+ title:c=>`Third-Party Vendor Breach Notification`,
+ narrative:c=>`A billing software vendor used by ${c.hospital} notifies Solventum of a breach on their end. The vendor had API access into your patient record environment. It's unclear what the vendor's credentials could access.`,
+ actions:[
+  {label:'🚨 Revoke vendor API credentials and audit everything they touched', quality:'best', detail:'You cut off vendor access instantly and produce a clean audit trail showing no lateral impact on your environment.'},
+  {label:'🔎 Assess vendor access scope before revoking', quality:'poor', detail:'While assessing, the compromised vendor credentials are used for a probing request against your API — caught, but avoidable.'},
+  {label:'👤 Wait for the vendor\'s official remediation update', quality:'bad', detail:'You have no visibility while waiting. The vendor\'s compromised credentials remain active against your systems.'},
+  {label:'🔎 Revoke access, audit logs, and open a vendor risk review', quality:'best', detail:'Full response: immediate containment plus a structural review of why this vendor had broad access in the first place.'}
+ ],
+ hints:['Third-party incidents mean you control your side of the trust boundary — revoke first.','Don\'t wait on a vendor\'s timeline when your own environment is exposed.','Audit exactly what that vendor\'s access could reach.','This is also a good moment to review least-privilege for vendor integrations.']
+},
+{type:'lost_laptop', minRank:0, teams:'universal', easy:true, channel:'HELPDESK REPORT', sev:'medium', icon:'💼',
+ title:c=>`Lost Corporate Laptop Reported`,
+ narrative:c=>`${c.staff} reports their corporate laptop was left in a taxi. It contains a cached local copy of research notes and has an active VPN profile.`,
+ actions:[
+  {label:'🚨 Remote wipe the device and revoke its certificates/VPN access', quality:'best', detail:'You wipe the device before it\'s ever powered back on with network access, and kill its VPN and identity certs. No exposure.'},
+  {label:'🔎 Check disk encryption status first, then decide', quality:'good', detail:'Disk encryption is confirmed active — you wipe and revoke access as a precaution, calmly and correctly.'},
+  {label:'👤 Ask the employee to keep looking for it before acting', quality:'poor', detail:'Two hours pass with the device still reachable on the network before you finally revoke access.'},
+  {label:'⚡ Do nothing, it\'ll probably turn up', quality:'bad', detail:'The device connects to the VPN from an unrecognized location days later.'}
+ ],
+ hints:['Full-disk encryption status changes how urgent physical loss really is — but act regardless.','Remote wipe and credential revocation should happen fast, encryption or not.','A lost device with an active VPN profile is a live risk until access is cut.','Don\'t let politeness delay a security-critical action.']
+},
+{type:'unauthorized_powershell', minRank:1, teams:'technical', channel:'ENDPOINT DETECTION', sev:'high', icon:'💻',
+ title:c=>`Obfuscated PowerShell Execution Detected`,
+ narrative:c=>`Falcon flags a heavily obfuscated PowerShell one-liner executing on a workstation at ${c.hospital}, spawned from a Word document macro ${c.staff} opened from an email attachment.`,
+ actions:[
+  {label:'🔎 Decode the payload and check its network callouts before containing', quality:'good', detail:'You identify a C2 callback domain and block it network-wide, then isolate the host — thorough and effective.'},
+  {label:'🚨 Isolate the host immediately via Falcon', quality:'best', detail:'You cut the host off before the obfuscated payload can establish its C2 channel. Clean containment, zero spread.'},
+  {label:'📊 Just kill the PowerShell process and move on', quality:'poor', detail:'The process dies, but a scheduled task persistence mechanism it already created survives and re-triggers later.'},
+  {label:'⚡ Mark it as a false positive — macros are common here', quality:'bad', detail:'The payload establishes a foothold and begins reconnaissance across the network.'}
+ ],
+ hints:['Obfuscated PowerShell from an Office macro is a classic initial access chain.','Killing the process alone doesn\'t remove persistence mechanisms it may have already set.','Check for scheduled tasks or registry run keys before considering it resolved.','Isolation stops both execution and any C2 channel at once.']
+},
+{type:'privilege_escalation', minRank:2, teams:'technical', channel:'SIEM CORRELATION ALERT', sev:'high', icon:'🪜',
+ title:c=>`Anomalous Privilege Escalation Detected`,
+ narrative:c=>`Splunk correlates a standard user account at ${c.hospital} suddenly being added to a Domain Admins-equivalent group, minutes after a suspicious scheduled task was created on the same host.`,
+ actions:[
+  {label:'🚨 Immediately remove the account from the privileged group and isolate the source host', quality:'best', detail:'You cut off the escalated access and contain the source host before the attacker can leverage the new privileges.'},
+  {label:'🔎 Trace the scheduled task and process tree back to root cause', quality:'good', detail:'You find the exploited service account, fix it, and remove the escalation — solid root-cause work, slightly slower.'},
+  {label:'📊 Just monitor the account for now', quality:'bad', detail:'The attacker uses the elevated privileges to create a persistent backdoor account.'},
+  {label:'👤 Ask the user\'s manager if this was authorized', quality:'poor', detail:'Time is lost confirming with the manager while the elevated account remains active.'}
+ ],
+ hints:['A standard account gaining admin-equivalent rights unexpectedly is almost never legitimate — act first, ask later.','Trace back to the scheduled task or process that triggered the escalation.','Privileged group membership changes should be reversed immediately when unauthorized.','Watch for new backdoor accounts created with the stolen privilege.']
+},
+{type:'domain_controller_attack', minRank:3, teams:'technical', channel:'CRITICAL SIEM ALERT', sev:'critical', icon:'🏰',
+ title:c=>`Suspicious Activity on Domain Controller`,
+ narrative:c=>`A domain controller supporting authentication for ${c.hospital} shows signs of a DCSync-style attack — an unusual account is replicating directory data, including password hashes, outside of normal replication topology.`,
+ actions:[
+  {label:'🚨 Disable the offending account and force a full credential reset for privileged accounts', quality:'best', detail:'You cut off the replication attempt immediately and force a domain-wide privileged credential reset, assuming hashes were extracted. Clean, aggressive, correct.'},
+  {label:'🔎 Confirm the replication request was malicious via logs first', quality:'good', detail:'You confirm it clearly, then act — a few minutes slower but well documented for forensics.'},
+  {label:'📊 Just watch the account for further activity', quality:'bad', detail:'The attacker completes the hash extraction and begins offline password cracking.'},
+  {label:'⚡ Reboot the domain controller', quality:'bad', detail:'Rebooting does nothing to the already-exfiltrated hashes and disrupts authentication for the entire hospital.'}
+ ],
+ hints:['DCSync abuses legitimate replication rights — the account itself is the anomaly, not the protocol.','Assume hashes were extracted the moment replication is confirmed; act accordingly.','Rebooting a DC doesn\'t undo data already replicated out.','This is a Tier-0 asset — treat any anomaly here as maximum severity.']
+},
+{type:'lateral_movement', minRank:2, teams:'technical', channel:'THREAT HUNT FINDING', sev:'high', icon:'➡️',
+ title:c=>`Lateral Movement Detected Between Hosts`,
+ narrative:c=>`Threat hunting turns up PsExec-style remote execution from a workstation to three servers at ${c.hospital}, using credentials belonging to ${c.staff}, who is currently on vacation and couldn't have initiated it.`,
+ actions:[
+  {label:'🚨 Isolate all involved hosts and disable the compromised credential', quality:'best', detail:'You contain the entire blast radius in one motion and cut off the stolen credential before it reaches anything else.'},
+  {label:'🔎 Map the full lateral movement path before containing', quality:'good', detail:'You get a complete picture of attacker movement, then contain everything at once — thorough, slightly slower.'},
+  {label:'📊 Isolate just the originating workstation', quality:'poor', detail:'The three downstream servers remain compromised and the attacker pivots further from there.'},
+  {label:'⚡ Reset the credential but leave hosts online', quality:'bad', detail:'The attacker had already planted a secondary foothold that doesn\'t depend on that credential.'}
+ ],
+ hints:['A credential being used while its owner is verifiably unavailable is a strong compromise indicator.','Map the full path — lateral movement usually touches more than the first hop you see.','Contain every involved host, not just the origin point.','Consider whether a secondary persistence mechanism was planted along the way.']
+},
+{type:'supply_chain_attack', minRank:3, teams:'technical', channel:'THREAT INTELLIGENCE — URGENT', sev:'critical', icon:'📦',
+ title:c=>`Compromised Software Update Detected`,
+ narrative:c=>`Threat intelligence reveals that a routine software update pushed to endpoint management agents last week — including systems at ${c.hospital} — was tampered with upstream at the vendor, containing a backdoor.`,
+ actions:[
+  {label:'🚨 Identify and isolate every host that received the tampered update, then hunt for backdoor activity', quality:'best', detail:'You scope the full blast radius immediately, isolate affected hosts, and the hunt confirms the backdoor never activated. Crisis averted through speed.'},
+  {label:'🔎 Confirm the backdoor is real via sandbox analysis first', quality:'good', detail:'Verification takes time but gives you certainty before a wide response — reasonable, if the timeline allows it.'},
+  {label:'📊 Wait for the vendor\'s official advisory', quality:'bad', detail:'While waiting, the backdoor activates on several hosts and begins reconnaissance.'},
+  {label:'⚡ Roll back the update everywhere without scoping first', quality:'poor', detail:'Rollback happens fast but without proper scoping, some affected hosts are missed entirely.'}
+ ],
+ hints:['Supply chain compromises mean trusted software itself is the delivery mechanism — scope broadly.','Every host that received the tampered update is a potential victim, not just the ones alerting.','Sandbox verification is valuable but shouldn\'t block emergency scoping and isolation.','A rollback without proper scoping can leave gaps.']
+},
+{type:'data_exfiltration', minRank:3, teams:'universal', channel:'DLP / NETWORK ALERT', sev:'critical', icon:'📤',
+ title:c=>`Large Outbound Data Transfer Detected`,
+ narrative:c=>`Network DLP flags an unusually large encrypted outbound transfer from a server hosting ${c.system} at ${c.hospital}, heading to an IP address with no prior business relationship, occurring at 2 AM local time.`,
+ actions:[
+  {label:'🚨 Block the destination IP and kill the connection immediately', quality:'best', detail:'You cut the exfiltration off mid-transfer. Forensics later confirms only a partial, incomplete data set left the network.'},
+  {label:'🔎 Capture traffic for evidence before blocking', quality:'poor', detail:'You get good evidence, but the transfer completes in full while you capture it.'},
+  {label:'📊 Check Splunk for how the transfer started', quality:'good', detail:'You trace it to a compromised service account and block the destination — solid, slightly slower response.'},
+  {label:'⚡ Assume it\'s a legitimate backup job', quality:'bad', detail:'It wasn\'t. The full data set is exfiltrated before anyone questions it further.'}
+ ],
+ hints:['Encrypted outbound transfer at 2 AM to an unknown destination is a strong exfiltration signal.','Blocking the destination stops the bleeding — do that before deep investigation.','Trace back to how the transfer was initiated once contained.','Never assume "probably legitimate" for anomalous large transfers without checking.']
+},
+{type:'zero_day', minRank:4, teams:'technical', channel:'NATION-STATE THREAT ADVISORY', sev:'critical', icon:'🕳️',
+ title:c=>`Zero-Day Exploitation In Active Use`,
+ narrative:c=>`Threat intelligence partners confirm a nation-state-linked actor is actively exploiting a previously unknown vulnerability in software deployed across Solventum's identity infrastructure, including systems tied to ${c.hospital}. No patch exists.`,
+ actions:[
+  {label:'🚨 Deploy emergency compensating controls and enhanced monitoring across identity infrastructure', quality:'best', detail:'You lock down the exposed attack surface with virtual patching and heightened detection. The environment holds even without an official patch.'},
+  {label:'🔎 Hunt for indicators of compromise from this actor\'s known TTPs', quality:'good', detail:'You find and remediate two early-stage footholds using known TTPs from the threat intel report — strong proactive work.'},
+  {label:'📊 Wait for the vendor to release an emergency patch', quality:'bad', detail:'The actor establishes persistence across multiple identity systems before any patch arrives.'},
+  {label:'👤 Escalate to executives without taking technical action yet', quality:'poor', detail:'Executives are informed, but the exposure window stays open while a technical plan is finalized.'}
+ ],
+ hints:['With no patch available, compensating controls and monitoring are your primary defense.','Check the threat intel report for known TTPs from this specific actor.','Executive communication matters, but shouldn\'t replace immediate technical action.','Identity infrastructure compromise is especially severe — it undermines every other control.']
+},
+
+{type:'tailgating_door', minRank:0, teams:'universal', easy:true, channel:'PHYSICAL SECURITY', sev:'low', icon:'🚪',
+ title:c=>`Someone Wants You to Hold the Badge Door — ${c.hospital}`,
+ narrative:c=>`You're badging into a secure entrance at ${c.hospital}. Someone in a delivery uniform, arms full of boxes, jogs up behind you and asks you to hold the door — they say their badge is "in their pocket somewhere."`,
+ actions:[
+  {label:'🛡 Ask them to badge in themselves or check in at reception', quality:'best', detail:'They badge in normally without issue. Turns out they really did work there — but the door stayed properly controlled either way.'},
+  {label:'👤 Hold the door but walk them to reception yourself', quality:'good', detail:'A little extra effort, but you make sure they get properly checked in rather than wandering unescorted.'},
+  {label:'🔎 Hold the door and ask them who they are visiting', quality:'poor', detail:'Asking questions after they are already inside doesn\'t actually verify anything.'},
+  {label:'⚡ Hold the door — they seem legitimate and you\'re in a hurry', quality:'bad', detail:'Security review later can\'t confirm who entered the building at that time. This becomes a real gap in the access log.'}
+ ],
+ hints:['This is called tailgating — one of the most common physical security bypasses.','Everyone should badge in themselves, no exceptions for how busy they look.','Politeness shouldn\'t override a basic access control.']
+},
+{type:'weak_password_reset', minRank:0, teams:'universal', easy:true, channel:'IT SELF-SERVICE PORTAL', sev:'low', icon:'🔑',
+ title:c=>`Time to Set a New Password`,
+ narrative:c=>`Your account password has expired and the portal is prompting you to choose a new one. You want something you'll actually remember.`,
+ actions:[
+  {label:'🛡 Use a long, unique passphrase saved in the company password manager', quality:'best', detail:'Long, unique, and never reused anywhere else. Exactly what a compromised-password attack can\'t touch.'},
+  {label:'🔎 Use a strong password but reuse it from a personal account', quality:'poor', detail:'Strong on its own, but if that personal account ever leaks, this one goes with it.'},
+  {label:'👤 Use a season and year, like most people do', quality:'bad', detail:'Predictable patterns like this are the first thing password-spraying tools try.'},
+  {label:'⚡ Use a slightly modified version of your old password', quality:'poor', detail:'Attackers who obtain the old password often guess simple variations like this immediately.'}
+ ],
+ hints:['Length and uniqueness matter more than complexity tricks.','A password manager removes the need to memorize anything.','Reused passwords mean one leak compromises multiple accounts.']
+},
+{type:'public_wifi', minRank:0, teams:'universal', easy:true, channel:'REMOTE WORK ADVISORY', sev:'low', icon:'📶',
+ title:c=>`Working From a Coffee Shop`,
+ narrative:c=>`You're between meetings and need to check work email. The cafe's Wi-Fi is called "Free_Public_WiFi" and has no password.`,
+ actions:[
+  {label:'🛡 Use your phone hotspot or the company VPN instead', quality:'best', detail:'Untrusted open networks never touch your work traffic. Clean and simple.'},
+  {label:'🔎 Connect but only browse, avoid logging into anything', quality:'poor', detail:'Safer than logging in, but session cookies and background sync can still leak on an untrusted network.'},
+  {label:'👤 Connect and turn on the VPN client afterward', quality:'good', detail:'A brief moment of exposure before the VPN connects, but you\'re protected for the rest of the session.'},
+  {label:'⚡ Connect and log into work email directly', quality:'bad', detail:'Open networks are a common spot for traffic interception. Your session could be exposed to anyone else on that network.'}
+ ],
+ hints:['Open, password-free Wi-Fi can be trivially monitored by anyone nearby.','A VPN or personal hotspot avoids the whole problem.','Order of operations matters — connect the VPN before doing anything sensitive.']
+},
+{type:'oversharing_social', minRank:0, teams:'universal', easy:true, channel:'SOCIAL MEDIA MONITORING', sev:'low', icon:'📱',
+ title:c=>`Excited to Share Your New Badge Photo`,
+ narrative:c=>`You just got your new Solventum ID badge and want to post it on social media. The photo clearly shows your badge number, your building access level, and the hospital wing you work in behind you.`,
+ actions:[
+  {label:'🛡 Post a photo without the badge visible, or crop it out', quality:'best', detail:'You share the excitement without exposing any access details. Zero risk.'},
+  {label:'🔎 Post it but blur the badge number first', quality:'good', detail:'A reasonable precaution, though the background details are still visible.'},
+  {label:'👤 Post it in a private group instead of publicly', quality:'poor', detail:'Private groups can still be screenshotted or leaked; the exposure risk doesn\'t fully disappear.'},
+  {label:'⚡ Post it publicly as is — it\'s just a badge photo', quality:'bad', detail:'Badge numbers and access details help attackers build convincing physical or social-engineering pretexts.'}
+ ],
+ hints:['Badge numbers and visible access levels are useful intel for a social engineer.','Think about what\'s in the background of a photo, not just the subject.','"Private" isn\'t the same as "safe to share".']
+},
+{type:'document_disposal', minRank:0, teams:'universal', easy:true, channel:'FACILITIES NOTICE', sev:'low', icon:'🗑️',
+ title:c=>`Clearing Out Old Printed Files`,
+ narrative:c=>`You're clearing out a filing cabinet and find old printouts containing names, account numbers, and other sensitive details that are no longer needed.`,
+ actions:[
+  {label:'🛡 Use the secure shredding bin provided on your floor', quality:'best', detail:'Exactly what secure disposal bins are for. Nothing recoverable, nothing left behind.'},
+  {label:'🔎 Shred them yourself with a personal shredder at your desk', quality:'good', detail:'Gets the job done, though the secure disposal bin is the officially tracked and audited method.'},
+  {label:'👤 Put them in a box marked "to shred later"', quality:'poor', detail:'Sensitive documents sit around exposed for longer than they need to.'},
+  {label:'⚡ Toss them in the regular recycling bin', quality:'bad', detail:'Anyone with access to that bin could retrieve names, account numbers, and other sensitive details.'}
+ ],
+ hints:['Regular trash and recycling are not secure disposal for sensitive documents.','A dedicated shred bin is tracked and destroyed properly.','Don\'t let "I\'ll get to it later" become a stack of exposed paperwork.']
+},
+
+{type:'hr_resume_malware', minRank:0, teams:['Human Resources'], channel:'RECRUITING INBOX', sev:'medium', icon:'📄',
+ title:c=>`Suspicious Resume Attachment`,
+ narrative:c=>`An applicant for an open Solventum role emails a resume as a macro-enabled Word file (.docm) for a position you're actively hiring for. You're eager to review it.`,
+ actions:[
+  {label:'🛡 Forward it to Security for a scan before opening it yourself', quality:'best', detail:'Security confirms it\'s a macro-based dropper disguised as a resume. You never touch the payload.'},
+  {label:'🔎 Open it only in Protected View, never enabling macros', quality:'good', detail:'Protected View keeps the macro from ever running. You can still read the text safely.'},
+  {label:'👤 Ask the applicant to resend it as a plain PDF first', quality:'poor', detail:'Reasonable instinct, but you lose time and a real attacker would simply resend a "PDF" that\'s also malicious.'},
+  {label:'⚡ Open it and click "Enable Content" so the formatting displays right', quality:'bad', detail:'The macro fires immediately, dropping malware onto your workstation.'}
+ ],
+ hints:['Macro-enabled Office files are a very common malware delivery method in recruiting inboxes.','Protected View exists specifically to stop macros from auto-running.','When in doubt, let Security scan it before you interact with it directly.']
+},
+{type:'hr_data_export', minRank:1, teams:['Human Resources'], channel:'EMAIL — URGENT', sev:'high', icon:'🗂️',
+ title:c=>`"New Payroll Vendor" Requesting Employee Data`,
+ narrative:c=>`An email claiming to be from a new payroll vendor asks HR to send a spreadsheet of all employee SSNs and bank details "to set up the new system before today's deadline." The tone is urgent and slightly pushy.`,
+ actions:[
+  {label:'🛡 Verify the vendor through a previously known, separate contact channel first', quality:'best', detail:'The "new payroll vendor" turns out not to exist. You just stopped a large-scale identity theft incident.'},
+  {label:'🔎 Check with your manager or Finance before sending anything', quality:'good', detail:'Your manager confirms nobody authorized a new payroll vendor. Crisis avoided.'},
+  {label:'👤 Reply asking for more verification, then send once they respond', quality:'poor', detail:'A convincing reply is easy for an attacker to fake. You end up sending the data anyway.'},
+  {label:'⚡ Send the spreadsheet to meet the deadline', quality:'bad', detail:'Every employee\'s SSN and bank details are now in an attacker\'s hands.'}
+ ],
+ hints:['Urgency plus a request for sensitive bulk data is a classic social engineering combination.','Verify through a channel you already trust — not one the requester provides.','"Deadline pressure" is a manufactured tactic, not a reason to skip verification.']
+},
+
+{type:'finance_bec_wire', minRank:0, teams:['Finance & Accounting'], channel:'EMAIL — FROM "CEO"', sev:'high', icon:'💸',
+ title:c=>`Urgent Wire Transfer Request From the CEO`,
+ narrative:c=>`An email using the CEO's real name asks Finance to wire $85,000 to a new vendor account today. It's urgent, personal in tone, and asks you to "keep this confidential for now." The reply-to address is one letter off from the real domain.`,
+ actions:[
+  {label:'🛡 Call the CEO directly on a known number to verify before doing anything', quality:'best', detail:'The CEO has no idea what you\'re talking about. You just stopped a classic business email compromise scam.'},
+  {label:'🔎 Flag it to your finance director and security before responding', quality:'good', detail:'Security confirms the domain is spoofed. The transfer never happens.'},
+  {label:'👤 Reply to the email asking for confirmation', quality:'poor', detail:'Replying to a spoofed address just confirms your inbox is active — it verifies nothing.'},
+  {label:'⚡ Process the wire transfer to meet the deadline', quality:'bad', detail:'The money is gone within the hour, routed through accounts that are impossible to recover.'}
+ ],
+ hints:['"Confidential and urgent" is one of the oldest tricks in wire fraud.','Verify through a phone number you already have on file, never one from the email itself.','A one-letter difference in a domain name is a huge red flag.']
+},
+{type:'finance_invoice_fraud', minRank:1, teams:['Finance & Accounting'], channel:'VENDOR EMAIL', sev:'medium', icon:'🧾',
+ title:c=>`Vendor "Updates" Their Banking Details`,
+ narrative:c=>`An email from a long-standing vendor's actual account (which was compromised) asks Finance to update their banking details for all future payments, citing a "bank switch."`,
+ actions:[
+  {label:'🛡 Call the vendor at their previously known phone number to verify', quality:'best', detail:'The vendor confirms they never sent that request — their email was compromised. You catch it before a single payment goes out.'},
+  {label:'🔎 Cross-check the request against past vendor records first', quality:'good', detail:'Something about the new account doesn\'t match past patterns, prompting you to verify further before changing anything.'},
+  {label:'👤 Update the details since the invoice PO number matches', quality:'poor', detail:'A matching PO number means little if the vendor\'s account was compromised — the fraud still goes through.'},
+  {label:'⚡ Update the details right away since the email looks legitimate', quality:'bad', detail:'The next payment run sends funds straight to the attacker\'s account instead of the real vendor.'}
+ ],
+ hints:['Banking detail change requests are one of the most common fraud vectors in accounts payable.','Always verify through a number you already have, not one provided in the request.','A compromised legitimate account can send requests that look completely authentic.']
+},
+
+{type:'legal_dsar', minRank:0, teams:['Legal & Compliance'], channel:'PRIVACY INBOX', sev:'medium', icon:'⚖️',
+ title:c=>`Suspicious Records Request`,
+ narrative:c=>`Someone contacts Legal claiming to be a former patient, requesting "all records" be emailed immediately to a personal address, providing only a name and date of birth as identification.`,
+ actions:[
+  {label:'🛡 Follow the formal identity-verification process before releasing anything', quality:'best', detail:'The formal process catches inconsistencies in the claimed identity. The request is denied and reported.'},
+  {label:'🔎 Escalate to the privacy officer for review first', quality:'good', detail:'The privacy officer applies proper scrutiny and the request is handled correctly, if a bit more slowly.'},
+  {label:'👤 Ask for one more piece of ID, then send it', quality:'poor', detail:'A determined requester can often produce a second piece of loosely verified information without being who they claim.'},
+  {label:'⚡ Send the records quickly to avoid a compliance complaint', quality:'bad', detail:'The records go to someone who was never properly verified — a reportable privacy breach.'}
+ ],
+ hints:['Data subject requests require a defined, auditable verification process — no shortcuts.','Minimal identification like a name and birth date is easy to fake or guess.','Speed should never come before proper verification on sensitive record releases.']
+},
+{type:'legal_contract_leak', minRank:1, teams:['Legal & Compliance'], channel:'INTERNAL REPORT', sev:'high', icon:'📑',
+ title:c=>`Confidential Contract Sent to the Wrong Recipient`,
+ narrative:c=>`You notice a draft M&A-related contract was accidentally CC'd to an external address on a long email chain earlier today.`,
+ actions:[
+  {label:'🛡 Report it to security/privacy immediately and attempt message recall', quality:'best', detail:'Security assesses the exposure fast and the external recipient confirms deletion before the document was opened.'},
+  {label:'🔎 Contact the external recipient directly to request deletion, then report internally', quality:'good', detail:'The recipient cooperates, and internal reporting ensures the incident is properly tracked.'},
+  {label:'👤 Send a quiet follow-up asking them to "disregard" the email', quality:'poor', detail:'This handles the optics but leaves the actual exposure unassessed and unreported.'},
+  {label:'⚡ Say nothing and hope it goes unnoticed', quality:'bad', detail:'The confidential deal terms circulate further, and Legal only finds out during due diligence weeks later.'}
+ ],
+ hints:['Misdirected sensitive documents need to be reported, not quietly smoothed over.','Contacting the recipient directly is fine, but it doesn\'t replace internal reporting.','Confidential M&A material has serious consequences if it spreads.']
+},
+
+{type:'marketing_social_compromise', minRank:0, teams:['Marketing & Communications'], channel:'SOCIAL MEDIA ALERT', sev:'medium', icon:'📢',
+ title:c=>`Official Account Posting Strange Links`,
+ narrative:c=>`Solventum's official LinkedIn account starts posting strange promotional links no one on the team recognizes — likely because an admin's login was compromised via a phishing email sent last week.`,
+ actions:[
+  {label:'🛡 Revoke the compromised admin\'s access and rotate credentials/MFA immediately', quality:'best', detail:'You cut off the attacker\'s access at the source. The posts stop and the account is secured.'},
+  {label:'🔎 Delete the posts, notify the platform, then investigate access', quality:'good', detail:'Good cleanup and reporting, though the compromised login stays active a bit longer than ideal.'},
+  {label:'👤 Just delete the strange posts and move on', quality:'poor', detail:'The compromised login is still active — new posts appear again within the hour.'},
+  {label:'⚡ Wait to see if it happens again before acting', quality:'bad', detail:'The attacker posts a link that redirects followers to a phishing page impersonating Solventum.'}
+ ],
+ hints:['Deleting the symptom doesn\'t fix a compromised login sitting underneath it.','Revoking access and rotating credentials should happen immediately, not after a "wait and see."','Brand-impersonating links can put followers and customers at risk too.']
+},
+{type:'marketing_agency_access', minRank:1, teams:['Marketing & Communications'], channel:'VENDOR REQUEST', sev:'medium', icon:'🔗',
+ title:c=>`Agency Wants Full Admin Access`,
+ narrative:c=>`An external marketing agency you're working with asks for full admin access to Solventum's social and ad accounts "to make things easier," instead of the scoped access they were originally given.`,
+ actions:[
+  {label:'🛡 Grant only the minimum scoped permissions needed for their specific task', quality:'best', detail:'They get exactly what they need to do the work — nothing more, nothing exposed unnecessarily.'},
+  {label:'🔎 Ask IT/Security to set up a limited, monitored access role', quality:'good', detail:'A bit more process, but access stays properly scoped and auditable.'},
+  {label:'👤 Grant temporary full access and plan to revoke it "later"', quality:'poor', detail:'"Later" tends not to happen — the broad access lingers far longer than intended.'},
+  {label:'⚡ Grant full permanent admin access since they\'re a trusted partner', quality:'bad', detail:'Months later, a breach at the agency exposes full administrative control of Solventum\'s official accounts.'}
+ ],
+ hints:['Trust in a vendor doesn\'t remove the need for least-privilege access.','Scoped, task-specific permissions limit the damage if the vendor is ever compromised.','"Temporary" access without a revocation plan usually becomes permanent.']
+},
+
+{type:'sales_impersonation', minRank:0, teams:['Sales'], channel:'INBOUND EMAIL', sev:'medium', icon:'📇',
+ title:c=>`"Prospect" Sends a Detailed Attachment`,
+ narrative:c=>`Someone you've never spoken to, claiming to be an interested prospect, emails a detailed proposal request with an attached "requirements.xlsm" spreadsheet that has macros enabled.`,
+ actions:[
+  {label:'🛡 Verify the sender/company independently before opening anything', quality:'best', detail:'The company doesn\'t exist. You just avoided opening a malicious file entirely.'},
+  {label:'🔎 Ask IT to scan it or open it in a sandboxed viewer first', quality:'good', detail:'The scan flags it as malicious before it ever reaches your real workstation.'},
+  {label:'👤 Open it directly but decline to enable macros when prompted', quality:'poor', detail:'Better than enabling macros, but interacting with an unverified file at all carries risk.'},
+  {label:'⚡ Open it and enable macros to see the full formatting', quality:'bad', detail:'The macro runs immediately, compromising your machine and any CRM data accessible from it.'}
+ ],
+ hints:['A "prospect" you\'ve never spoken to sending a macro-enabled file is a classic lure.','Verify the company and sender independently before opening anything.','Sandboxed scanning exists exactly for situations like this.']
+},
+{type:'sales_data_export', minRank:1, teams:['Sales'], channel:'INTERNAL REQUEST', sev:'medium', icon:'📤',
+ title:c=>`Request to Export the Full Customer List`,
+ narrative:c=>`A sales rep asks you to export the full CRM customer contact list to their personal email "for offline access while traveling this week."`,
+ actions:[
+  {label:'🛡 Decline and offer an approved, secure method for offline access instead', quality:'best', detail:'The rep gets a secure, managed-device option for offline access — no customer data ever leaves company control.'},
+  {label:'🔎 Escalate the request to a manager before taking any action', quality:'good', detail:'The manager confirms this isn\'t an approved practice and arranges a compliant alternative.'},
+  {label:'👤 Export a smaller excerpt instead of the full list', quality:'poor', detail:'Still sends customer data to an unmanaged personal account — smaller in scope, but not actually compliant.'},
+  {label:'⚡ Export the full customer list to the personal email as requested', quality:'bad', detail:'Customer contact data now lives on an unmanaged personal account outside company control — a reportable data handling incident.'}
+ ],
+ hints:['Personal email accounts are outside company data controls entirely.','"Just this once, for convenience" is how a lot of data ends up in the wrong place.','There\'s almost always a secure alternative for legitimate business needs.']
+},
+
+{type:'clinical_shared_workstation', minRank:0, teams:['Clinical Staff (Nurses & Doctors)'], channel:'FLOOR OBSERVATION', sev:'medium', icon:'🖥️',
+ title:c=>`Unlocked Workstation With a Patient Chart Open`,
+ narrative:c=>`You walk past a shared nursing station at ${c.hospital}. The workstation is logged in and unlocked, with a patient's EHR chart still open on screen, in a public hallway area.`,
+ actions:[
+  {label:'🛡 Lock the workstation immediately and remind the team about session timeouts', quality:'best', detail:'The chart is secured instantly, and the reminder helps prevent it from happening again.'},
+  {label:'🔎 Log out completely and notify the charge nurse', quality:'good', detail:'The chart is secured, and leadership is aware so it can be addressed at the team level.'},
+  {label:'👤 Just close the browser tab and walk away', quality:'poor', detail:'The session is still active underneath — anyone could reopen it and see the chart again.'},
+  {label:'⚡ Leave it — you\'re busy with a patient right now', quality:'bad', detail:'The exposed chart sits open in a public hallway for anyone passing by to see.'}
+ ],
+ hints:['A closed tab isn\'t the same as a locked or logged-out session.','Patient information visible in a public area is a real exposure, even briefly.','A quick lock takes seconds and closes the gap immediately.']
+},
+{type:'clinical_phone_password_request', minRank:1, teams:['Clinical Staff (Nurses & Doctors)'], channel:'PHONE CALL', sev:'high', icon:'📞',
+ title:c=>`Caller Claiming to Be IT, Asking for Your Password`,
+ narrative:c=>`During a busy shift, a caller claiming to be "IT Support" asks you to read out your EHR password so they can "fix a login issue" affecting the department.`,
+ actions:[
+  {label:'🛡 Refuse and independently call the official IT help desk number to verify', quality:'best', detail:'The real help desk confirms no such call was made. You just avoided handing over full access to patient records.'},
+  {label:'🔎 Ask for a ticket number, then call back through the official directory', quality:'good', detail:'The caller can\'t produce a valid ticket number, and the fake call is quickly identified.'},
+  {label:'👤 Give a hint about the password instead of the full password', quality:'poor', detail:'Partial information can still help an attacker guess or narrow down your real password.'},
+  {label:'⚡ Read out the password since they sounded legitimate and you\'re in a hurry', quality:'bad', detail:'The caller now has full access to your EHR account and everything it can reach.'}
+ ],
+ hints:['Real IT support never needs to ask for your password over the phone.','A callback through a number you already trust is the safest verification.','Urgency and a busy shift are exactly what these calls count on.']
+},
+
+{type:'mfg_usb_plant_floor', minRank:0, teams:['Manufacturing & Operations'], channel:'PLANT FLOOR REPORT', sev:'medium', icon:'🏭',
+ title:c=>`Unlabeled USB Found Near the Control Panel`,
+ narrative:c=>`A USB drive is found on the floor near a PLC control panel on the manufacturing line, with no label or obvious owner.`,
+ actions:[
+  {label:'🛡 Hand it to security/IT without plugging it into any plant equipment', quality:'best', detail:'The drive is safely analyzed off the production network. Turns out it was carrying a dropper aimed at industrial control systems.'},
+  {label:'🔎 Report it and keep the area monitored until IT clears it', quality:'good', detail:'A cautious, sensible response while the drive gets properly checked.'},
+  {label:'👤 Plug it into an isolated, non-production laptop to check it yourself', quality:'poor', detail:'Better than the production line, but still risks compromising a device without proper tooling or authorization.'},
+  {label:'⚡ Plug it into the nearest production control terminal to check it', quality:'bad', detail:'Malware spreads directly onto the equipment controlling the production line — a serious operational risk.'}
+ ],
+ hints:['Unknown USB devices near industrial control systems are especially dangerous.','Production networks should never be the place to "just check" an unknown device.','Hand it to security/IT before it touches anything connected to the line.']
+},
+{type:'mfg_vendor_remote_access', minRank:1, teams:['Manufacturing & Operations'], channel:'VENDOR REQUEST', sev:'medium', icon:'🔧',
+ title:c=>`Vendor Wants Standing Remote Access`,
+ narrative:c=>`An equipment vendor technician asks for standing remote access to a manufacturing control system "to help faster next time," instead of a one-time supervised session like usual.`,
+ actions:[
+  {label:'🛡 Grant only a time-boxed, supervised remote session, then revoke it afterward', quality:'best', detail:'The vendor gets exactly the access needed to do the job, with nothing left open afterward.'},
+  {label:'🔎 Require IT/Security to provision and monitor any vendor remote access', quality:'good', detail:'A bit more process, but access stays properly controlled and logged.'},
+  {label:'👤 Grant access for the week "just in case" they need it again', quality:'poor', detail:'An extended access window sits open far longer than actually necessary.'},
+  {label:'⚡ Grant permanent standing remote access as requested', quality:'bad', detail:'Months later, the vendor\'s own network is breached — and the attacker inherits standing access straight into your production systems.'}
+ ],
+ hints:['Standing remote access to production equipment is a long-term liability.','Time-boxed, supervised sessions get the job done without leaving a permanent door open.','A vendor\'s security is only as strong as their weakest link — don\'t inherit it permanently.']
+},
+
+{type:'support_vishing_reset', minRank:0, teams:['Customer Support'], channel:'INBOUND CALL', sev:'medium', icon:'☎️',
+ title:c=>`Caller Wants an Account Reset Without Verification`,
+ narrative:c=>`A caller claims to be a customer, sounds urgent and upset, and asks you to reset their account password and MFA right away — without going through the standard identity verification steps.`,
+ actions:[
+  {label:'🛡 Follow standard identity verification no matter how urgent the caller sounds', quality:'best', detail:'The caller can\'t answer the verification questions and hangs up. You just stopped an account takeover attempt.'},
+  {label:'🔎 Offer to call them back on the number on file after verifying identity another way', quality:'good', detail:'A reasonable extra safeguard that still gets a legitimate customer taken care of.'},
+  {label:'👤 Reset it after asking just one loosely-verified question', quality:'poor', detail:'One weak question is easy for an attacker to talk their way past.'},
+  {label:'⚡ Reset it immediately since they seem genuinely upset and in a hurry', quality:'bad', detail:'The account is handed straight to whoever called — likely not the real customer.'}
+ ],
+ hints:['Emotional pressure is a common social engineering tactic against support teams.','Verification steps exist precisely for high-pressure moments like this.','A callback to a number already on file is a strong safeguard.']
+},
+{type:'support_cc_wrong', minRank:1, teams:['Customer Support'], channel:'SELF-REPORT', sev:'medium', icon:'✉️',
+ title:c=>`Sensitive Ticket Sent to the Wrong Customer`,
+ narrative:c=>`You realize you just hit "reply all" on a support ticket, accidentally including another customer's account details in the email thread.`,
+ actions:[
+  {label:'🛡 Report the incident immediately per data incident policy and follow the notification process', quality:'best', detail:'Proper reporting means the exposure is scoped, documented, and handled correctly from the start.'},
+  {label:'🔎 Try to recall the email and immediately alert your supervisor', quality:'good', detail:'Quick action plus proper escalation — a solid response even if the recall doesn\'t fully succeed.'},
+  {label:'👤 Send a quiet follow-up asking the recipient to delete it', quality:'poor', detail:'This doesn\'t actually confirm deletion and skips the formal incident process entirely.'},
+  {label:'⚡ Say nothing since it seems like a minor slip', quality:'bad', detail:'The exposure goes undocumented and unaddressed — and it surfaces later as a bigger compliance problem.'}
+ ],
+ hints:['Any accidental disclosure of customer data needs to go through the formal incident process.','A quiet fix isn\'t the same as actually addressing the exposure.','Reporting quickly gives you the best chance of limiting the impact.']
+},
+
+{type:'exec_whaling', minRank:0, teams:['Executive Leadership'], channel:'PERSONALIZED EMAIL', sev:'high', icon:'🎯',
+ title:c=>`Highly Personalized Email Targeting You`,
+ narrative:c=>`You receive an email referencing a real, upcoming board meeting, asking you to review an attached "confidential" document under time pressure. It's clearly written specifically about you.`,
+ actions:[
+  {label:'🛡 Verify the sender through a separate channel before opening anything, and loop in Security', quality:'best', detail:'Security confirms it\'s a targeted spear-phishing attempt built from your public LinkedIn activity. Nothing is opened.'},
+  {label:'🔎 Forward it to Security for analysis before interacting with it', quality:'good', detail:'Security flags it as malicious before you ever touch the attachment.'},
+  {label:'👤 Open it cautiously in a preview pane to "just take a quick look"', quality:'poor', detail:'Even a preview pane can trigger tracking pixels or, in some cases, embedded exploits.'},
+  {label:'⚡ Open the attachment immediately given the board meeting context', quality:'bad', detail:'The attachment compromises your device — and executives are especially high-value targets for what that access can reach.'}
+ ],
+ hints:['Executives are frequent targets of highly personalized "whaling" attacks.','Real board-related urgency is still worth verifying through a separate channel.','Public profiles make it easy for attackers to craft convincing, personal-sounding emails.']
+},
+{type:'exec_bypass_request', minRank:1, teams:['Executive Leadership'], channel:'IT REQUEST', sev:'medium', icon:'✈️',
+ title:c=>`Rushing Before a Flight, Tempted to Skip MFA Setup`,
+ narrative:c=>`You're rushing to catch a flight and ask IT to skip MFA setup on your new device "just this once" so you can get going faster.`,
+ actions:[
+  {label:'🛡 Take the extra few minutes to complete MFA setup properly before leaving', quality:'best', detail:'A few minutes now means your executive-level account access stays fully protected — no exceptions needed.'},
+  {label:'🔎 Ask IT for an expedited but still fully compliant setup process', quality:'good', detail:'IT gets you through faster without actually skipping the control.'},
+  {label:'👤 Skip it for now and promise to complete it "when you land"', quality:'poor', detail:'"When you land" often turns into days of an unprotected executive account.'},
+  {label:'⚡ Insist IT disable the requirement for your account entirely', quality:'bad', detail:'Your account — one of the most valuable targets in the company — now sits without one of its strongest protections.'}
+ ],
+ hints:['Executive accounts are especially high-value, which makes MFA especially important, not less.','A rushed exception often quietly becomes a permanent one.','IT can usually expedite a process without actually removing the control.']
+},
+
+{type:'rd_ip_theft', minRank:0, teams:['Research & Development'], channel:'DLP ALERT', sev:'high', icon:'🧪',
+ title:c=>`Departing Researcher Downloading Proprietary Data`,
+ narrative:c=>`A researcher who submitted their resignation last week is observed downloading large volumes of proprietary formulation data to an external drive.`,
+ actions:[
+  {label:'🛡 Involve HR/Legal/Security immediately and restrict data access pending review', quality:'best', detail:'A properly coordinated response secures the intellectual property and preserves evidence for whatever comes next.'},
+  {label:'🔎 Report the pattern to security for a formal investigation', quality:'good', detail:'Security opens a formal case and access is reviewed promptly.'},
+  {label:'👤 Ask the researcher informally about it first', quality:'poor', detail:'This tips them off, giving them a chance to cover their tracks or move faster.'},
+  {label:'⚡ Ignore it — they\'re leaving anyway, it\'s probably nothing', quality:'bad', detail:'Years of proprietary research data walks out the door with them.'}
+ ],
+ hints:['Departing-employee data access spikes are a classic insider risk pattern.','Never tip off a suspected insider before evidence is secured.','This kind of case needs HR, Legal, and Security working together.']
+},
+{type:'rd_conference_usb', minRank:1, teams:['Research & Development'], channel:'FIELD REPORT', sev:'medium', icon:'💾',
+ title:c=>`USB Handed to You at a Conference`,
+ narrative:c=>`A colleague from another company hands you a USB drive at an industry research conference, saying it has "a paper draft to review." You're tempted to plug it into your lab laptop right away.`,
+ actions:[
+  {label:'🛡 Decline and ask them to share it through an approved, scanned file-sharing channel', quality:'best', detail:'You get the paper safely through a proper channel, with zero risk to your lab systems.'},
+  {label:'🔎 Have IT scan it on an isolated machine before using it', quality:'good', detail:'The scan catches an embedded payload before it ever reaches anything sensitive.'},
+  {label:'👤 Plug it into your personal laptop instead of your work one', quality:'poor', detail:'Still an unknown device execution — just on a different machine, with its own risks.'},
+  {label:'⚡ Plug it straight into your lab laptop to review it now', quality:'bad', detail:'The drive carries a payload that begins scanning your lab network for accessible research data.'}
+ ],
+ hints:['Unknown removable media should never be trusted, even from a friendly colleague.','Approved file-sharing channels exist precisely to avoid this kind of risk.','Lab systems connected to proprietary research data deserve extra caution.']
+},
+];
+
+const LEGEND_SUFFIXES = [
+  " Analysts suspect this is part of a broader, coordinated nation-state campaign against the healthcare sector.",
+  " This is the third such incident across the industry this month — Solventum is a high-value target.",
+  " The threat actor appears to know Solventum's environment in unusual detail.",
+  " Your name has come up in the attacker's leaked chat logs as someone they're trying to work around."
+];
+
+/* ================== STATE ================== */
+let state = null;
+const SAVE_KEY = 'solventum_security_champion_save_v1';
+
+function freshState(){
+  return {
+    name:'', team:'', teamIsOther:false, rankIndex:0,
+    reputation:50, threat:20, hospital:80,
+    missionsCompleted:0, threatsNeutralized:0,
+    hospitalsProtected:{}, devicesSecured:0, recordsProtected:0,
+    lastTypes:[], currentMission:null, hintIndex:0,
+    legendMode:false, ceremonyDone:false, phase:'boot'
+  };
+}
+function saveState(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+function loadState(){ try{ const s = localStorage.getItem(SAVE_KEY); return s? JSON.parse(s): null; }catch(e){ return null; } }
+function clearState(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+/* ================== BOOT ================== */
+const app = document.getElementById('app');
+const statusBar = document.getElementById('statusBar');
+const socHelpBtn = document.getElementById('socHelpBtn');
+const helpModal = document.getElementById('helpModal');
+const hintContent = document.getElementById('hintContent');
+const promoOverlay = document.getElementById('promoOverlay');
+const promoCard = document.getElementById('promoCard');
+
+function init(){
+  const existing = loadState();
+  app.innerHTML = `
+    <div class="banner">=================================================
+        SOLVENTUM SECURITY OPERATIONS
+          MISSION INITIALIZATION
+=================================================</div>
+    <div class="flavor">Every patient.
+Every device.
+Every identity.
+Every medical record.
+
+Millions of people trust Solventum every day.
+
+Today...
+
+The entire security operation depends on YOU.</div>
+    <div id="bootLines"></div>
+  `;
+  const lines = [
+    "Connecting to Global SOC...",
+    "Loading Threat Intelligence...",
+    "Connecting Hospitals...",
+    "Loading Medical Devices...",
+    "Loading Identity Platform...",
+    "Connecting CrowdStrike Falcon...",
+    "Connecting SIEM...",
+    "Checking Patient Data...",
+    "Secure Connection Established"
+  ];
+  const container = document.getElementById('bootLines');
+  let i = 0;
+  function nextLine(){
+    if(i >= lines.length){
+      setTimeout(()=> existing && existing.name ? showResume(existing) : showLogin(), 500);
+      return;
+    }
+    const div = document.createElement('div');
+    div.className = 'boot-line';
+    div.textContent = '✔ ' + lines[i];
+    container.appendChild(div);
+    i++;
+    setTimeout(nextLine, 260);
+  }
+  nextLine();
+}
+
+function showResume(existing){
+  app.innerHTML += `
+    <div class="card">
+      <p style="margin:0 0 14px;">A session is on file for <strong style="color:var(--green)">${escapeHtml(existing.name)}</strong>, currently ranked <strong style="color:var(--green)">${RANKS[existing.rankIndex].name}</strong> with ${existing.missionsCompleted} missions completed.</p>
+      <div style="display:flex;gap:10px;">
+        <button class="primary-btn" id="resumeBtn">Resume Career</button>
+        <button class="ghost-btn" id="newBtn">Start New Career</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('resumeBtn').onclick = ()=>{
+    state = existing;
+    statusBar.classList.add('show');
+    socHelpBtn.classList.add('show');
+    if(state.currentMission && (!state.currentMission.type || !getScenario(state.currentMission.type))){
+      state.currentMission = null; // guard against incompatible older save format
+    }
+    renderStatusBar();
+    if(state.currentMission){ renderMission(); } else { nextMission(); }
+  };
+  document.getElementById('newBtn').onclick = ()=>{ clearState(); showLogin(); };
+}
+
+function showLogin(){
+  state = freshState();
+  app.innerHTML += `
+    <div class="card">
+      <div class="field">
+        <label>What is your name?</label>
+        <input type="text" id="nameInput" placeholder="Enter your name" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Which team do you work in?</label>
+        <div class="btn-grid" id="teamGrid"></div>
+        <div class="field" id="otherTeamField" style="display:none;margin-top:10px;">
+          <label>Enter your team / department</label>
+          <input type="text" id="otherTeamInput" placeholder="e.g. Facilities, Procurement, Quality..." autocomplete="off">
+        </div>
+      </div>
+      <button class="primary-btn" id="beginBtn" disabled>Begin Mission</button>
+    </div>
+  `;
+  const grid = document.getElementById('teamGrid');
+  function selectTeamBtn(btn){
+    [...grid.children].forEach(c=>c.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+  TEAMS.forEach(t=>{
+    const b = document.createElement('button');
+    b.className = 'team-btn';
+    b.textContent = t;
+    b.onclick = ()=>{
+      selectTeamBtn(b);
+      document.getElementById('otherTeamField').style.display = 'none';
+      state.teamIsOther = false;
+      state.team = t;
+      checkReady();
+    };
+    grid.appendChild(b);
+  });
+  const otherBtn = document.createElement('button');
+  otherBtn.className = 'team-btn';
+  otherBtn.textContent = '✏️ Other';
+  otherBtn.onclick = ()=>{
+    selectTeamBtn(otherBtn);
+    document.getElementById('otherTeamField').style.display = 'block';
+    state.teamIsOther = true;
+    state.team = document.getElementById('otherTeamInput').value.trim();
+    document.getElementById('otherTeamInput').focus();
+    checkReady();
+  };
+  grid.appendChild(otherBtn);
+
+  const otherInput = document.getElementById('otherTeamInput');
+  otherInput.oninput = ()=>{ state.team = otherInput.value.trim(); checkReady(); };
+
+  const nameInput = document.getElementById('nameInput');
+  nameInput.oninput = ()=>{ state.name = nameInput.value.trim(); checkReady(); };
+  function checkReady(){
+    document.getElementById('beginBtn').disabled = !(state.name && state.team);
+  }
+  document.getElementById('beginBtn').onclick = ()=> startCareer();
+}
+
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function startCareer(){
+  statusBar.classList.add('show');
+  socHelpBtn.classList.add('show');
+  const responsibility = TEAM_RESPONSIBILITY[state.team] || "protecting Solventum's people, patients, and systems";
+  const bridge = isTechnicalTeam()
+    ? "Thousands of doctors depend on your decisions."
+    : "You may not carry the title of security engineer, but today, every decision you make about a suspicious email, a lost device, or a strange login is exactly the kind of decision that keeps Solventum safe.";
+  app.innerHTML = `
+    <div class="card">
+      <div class="flavor">Welcome back, ${escapeHtml(state.name)}.
+
+Today you are a ${RANKS[state.rankIndex].name} on the ${escapeHtml(state.team)} team, responsible for ${responsibility}.
+
+${bridge}
+Patient care depends on system availability.
+A ransomware attack could delay surgeries.
+A compromised identity could expose confidential healthcare data.
+
+Every action you take matters.</div>
+      <button class="primary-btn" id="startBtn">Report for Duty</button>
+    </div>
+  `;
+  renderStatusBar();
+  document.getElementById('startBtn').onclick = ()=>{ saveState(); nextMission(); };
+}
+
+function roleTitle(){
+  return `${state.team} — ${RANKS[state.rankIndex].name}`;
+}
+
+/* ================== STATUS BAR ================== */
+function meterColor(pct, invert){
+  const good = invert ? pct < 40 : pct > 60;
+  const mid = invert ? pct < 70 : pct > 30;
+  if(good) return 'var(--green)';
+  if(mid) return 'var(--amber)';
+  return 'var(--red)';
+}
+function threatLabel(v){
+  if(v<=25) return 'LOW';
+  if(v<=50) return 'ELEVATED';
+  if(v<=75) return 'HIGH';
+  return 'CRITICAL';
+}
+function hospitalLabel(v){
+  if(v>=70) return 'OPERATIONAL';
+  if(v>=40) return 'DEGRADED';
+  return 'CRITICAL';
+}
+function renderStatusBar(){
+  const m = state.currentMission;
+  document.getElementById('statusGrid').innerHTML = `
+    <div><div class="status-label">Player</div><div class="status-val">${escapeHtml(state.name)}${state.legendMode?' 🌟':''}</div></div>
+    <div><div class="status-label">Role</div><div class="status-val">${escapeHtml(roleTitle())}</div></div>
+    <div><div class="status-label">Location</div><div class="status-val">${m? escapeHtml(m.ctx.hospital) : 'Global SOC'}</div></div>
+    <div><div class="status-label">Objective</div><div class="status-val">${m? escapeHtml(getScenario(m.type).title(m.ctx)) : 'Awaiting Mission'}</div></div>
+    <div>
+      <div class="status-label">Security Reputation ${state.reputation}</div>
+      <div class="meter"><div class="meter-fill" style="width:${state.reputation}%;background:${meterColor(state.reputation,false)}"></div></div>
+    </div>
+    <div>
+      <div class="status-label">Threat Level: ${threatLabel(state.threat)}</div>
+      <div class="meter"><div class="meter-fill" style="width:${state.threat}%;background:${meterColor(state.threat,true)}"></div></div>
+    </div>
+    <div>
+      <div class="status-label">Hospital Status: ${hospitalLabel(state.hospital)}</div>
+      <div class="meter"><div class="meter-fill" style="width:${state.hospital}%;background:${meterColor(state.hospital,false)}"></div></div>
+    </div>
+    <div><div class="status-label">Missions Completed</div><div class="status-val">${state.missionsCompleted}</div></div>
+  `;
+}
+
+/* ================== MISSION ENGINE ================== */
+function teamMatch(s){
+  if(state.teamIsOther) return s.teams === 'universal' && s.easy;
+  if(s.teams === 'universal') return true;
+  if(s.teams === 'technical') return isTechnicalTeam();
+  if(Array.isArray(s.teams)) return s.teams.includes(state.team);
+  return true;
+}
+function eligibleScenarios(){
+  const effectiveRank = state.legendMode ? 99 : state.rankIndex;
+  let pool = SCENARIOS.filter(s => s.minRank <= effectiveRank && teamMatch(s) && !state.lastTypes.includes(s.type));
+  if(pool.length === 0) pool = SCENARIOS.filter(s => s.minRank <= effectiveRank && teamMatch(s));
+  if(pool.length === 0) pool = SCENARIOS.filter(teamMatch);
+  if(pool.length === 0) pool = SCENARIOS.filter(s=> s.teams==='universal' && s.easy);
+  if(state.legendMode){
+    const hard = pool.filter(s=> s.sev==='critical' || s.sev==='high');
+    if(hard.length) pool = hard;
+  }
+  return pool;
+}
+
+function nextMission(){
+  const scenario = pick(eligibleScenarios());
+  const ctx = ctxGen();
+  const actions = shuffle(scenario.actions);
+  state.currentMission = {type: scenario.type, ctx, actions};
+  state.hintIndex = 0;
+  state.lastTypes.push(scenario.type);
+  if(state.lastTypes.length > 4) state.lastTypes.shift();
+  saveState();
+  renderStatusBar();
+  renderMission();
+}
+
+function renderMission(){
+  const scenario = getScenario(state.currentMission.type);
+  const ctx = state.currentMission.ctx;
+  const actions = state.currentMission.actions;
+  let narrative = scenario.narrative(ctx);
+  if(state.legendMode) narrative += pick(LEGEND_SUFFIXES);
+  app.innerHTML = `
+    <div class="card">
+      <div class="alert-banner sev-${scenario.sev}">
+        <div class="alert-channel">${scenario.icon} ${scenario.channel}${state.legendMode?' · LEGEND MODE':''}</div>
+        <div class="alert-title sev-${scenario.sev}">${escapeHtml(scenario.title(ctx))}</div>
+        <div class="alert-body">${escapeHtml(narrative)}</div>
+      </div>
+      <div style="color:var(--muted);font-size:12.5px;margin-bottom:6px;">What would you like to do?</div>
+      <div class="action-list" id="actionList"></div>
+      <div id="cmdArea"></div>
+    </div>
+  `;
+  const list = document.getElementById('actionList');
+  actions.forEach((a, idx)=>{
+    const b = document.createElement('button');
+    b.className = 'action-btn';
+    b.textContent = a.label;
+    b.onclick = ()=> chooseAction(idx);
+    list.appendChild(b);
+  });
+  document.getElementById('cmdArea').innerHTML = `
+    <div id="cmdRow" class="show">
+      <input type="text" id="cmdInput" placeholder="Type a command (e.g. SOC HELP)...">
+      <button id="cmdGo">Send</button>
+    </div>
+  `;
+  const cmdInput = document.getElementById('cmdInput');
+  const go = ()=>{
+    const v = cmdInput.value.trim().toUpperCase();
+    if(v === 'SOC' || v === 'HELP' || v === 'SOC HELP'){ openHelp(); }
+    cmdInput.value = '';
+  };
+  document.getElementById('cmdGo').onclick = go;
+  cmdInput.onkeydown = (e)=>{ if(e.key==='Enter') go(); };
+}
+
+function chooseAction(idx){
+  const scenario = getScenario(state.currentMission.type);
+  const ctx = state.currentMission.ctx;
+  const action = state.currentMission.actions[idx];
+  const effect = qualityEffect(action.quality);
+
+  document.querySelectorAll('.action-btn').forEach(b=> b.disabled = true);
+
+  state.reputation = clamp(state.reputation + effect.rep, 0, 100);
+  state.threat = clamp(state.threat + effect.threat, 0, 100);
+  state.hospital = clamp(state.hospital + effect.hosp, 0, 100);
+  state.missionsCompleted++;
+  if(effect.neutralized){
+    state.threatsNeutralized++;
+    state.hospitalsProtected[ctx.hospital] = true;
+    if(['medical_device_vuln','zero_day','supply_chain_attack'].includes(scenario.type)) state.devicesSecured++;
+    if(['data_exfiltration','insider_threat','compromised_account','ransomware'].includes(scenario.type)) state.recordsProtected += rand(4000)+500;
+  }
+
+  const tone = toneLine(action.quality, state.name);
+  const cmdArea = document.getElementById('cmdArea');
+  const outcomeDiv = document.createElement('div');
+  outcomeDiv.className = 'outcome ' + action.quality;
+  outcomeDiv.textContent = action.detail + '\n\n' + tone;
+  document.getElementById('actionList').after(outcomeDiv);
+  cmdArea.innerHTML = `<div class="continue-row"><button class="primary-btn" id="continueBtn">Continue →</button></div>`;
+  renderStatusBar();
+  saveState();
+
+  document.getElementById('continueBtn').onclick = ()=> afterMission();
+}
+
+function afterMission(){
+  const nextThreshold = (state.rankIndex+1) * MISSIONS_PER_RANK;
+  if(!state.legendMode && state.rankIndex < RANKS.length-1 && state.missionsCompleted >= nextThreshold){
+    state.rankIndex++;
+    saveState();
+    if(state.rankIndex === RANKS.length-1){
+      showCeremony();
+    } else {
+      showPromotion();
+    }
+  } else {
+    nextMission();
+  }
+}
+
+/* ================== SOC HELP ================== */
+function openHelp(){
+  const scenario = getScenario(state.currentMission.type);
+  const hints = scenario.hints;
+  hintContent.innerHTML = hints.slice(0, state.hintIndex+1).map(h=>`<div class="hint-line">${escapeHtml(h)}</div>`).join('');
+  state.hintIndex = Math.min(state.hintIndex+1, hints.length-1);
+  helpModal.classList.add('show');
+}
+socHelpBtn.onclick = ()=>{ if(state && state.currentMission) openHelp(); };
+document.getElementById('closeHelpBtn').onclick = ()=> helpModal.classList.remove('show');
+
+/* ================== PROMOTION ================== */
+const PROMO_MESSAGES = [
+  "The SOC floor gave you a round of applause when the announcement came through.",
+  `${SOC_DIRECTOR} personally messaged you: "Every analyst on this team should be watching how you handle escalations."`,
+  `${CISO} added a note to your file: "Consistently sound judgement under pressure. Promote."`,
+  "Doctors across the network are starting to recognize your name on incident notifications.",
+  "Executive leadership referenced your work in this quarter's board security update."
+];
+function showPromotion(){
+  const rank = RANKS[state.rankIndex];
+  const prev = RANKS[state.rankIndex-1];
+  promoCard.innerHTML = `
+    <div class="rank-icon">${rank.icon}</div>
+    <h2>PROMOTED: ${rank.name}</h2>
+    <div class="old-rank">${prev.name} → ${rank.name}</div>
+    <p>Congratulations, ${escapeHtml(state.name)}.
+
+${pick(PROMO_MESSAGES)}
+
+Your responsibilities now grow with you. Solventum's global security posture increasingly depends on decisions only someone at your level can make.</p>
+    <button class="primary-btn" id="promoContinue">Continue Mission</button>
+  `;
+  promoOverlay.classList.add('show');
+  renderStatusBar();
+  document.getElementById('promoContinue').onclick = ()=>{
+    promoOverlay.classList.remove('show');
+    nextMission();
+  };
+}
+
+/* ================== CEREMONY + CHAMPION PORTRAIT ================== */
+function showCeremony(){
+  state.ceremonyDone = true;
+  saveState();
+  app.innerHTML = `
+    <div class="card" style="text-align:center;">
+      <div style="font-size:52px;">🏆</div>
+      <h2 style="color:var(--green);letter-spacing:1px;margin:6px 0 4px;">SOLVENTUM SECURITY CHAMPION</h2>
+      <div class="flavor" style="text-align:left;">${escapeHtml(CISO)} steps onto the SOC floor in person for the first time this year.
+
+"${escapeHtml(state.name)}, from every hospital, every clinic, every research lab — thank you. Because of decisions like yours, doctors kept working. Surgeries stayed on schedule. Patient records stayed safe."
+
+The SOC applauds. Executives who rarely leave the ninth floor are on the call. Somewhere across the network, ${state.threatsNeutralized} threats never became headlines because of the choices you made.
+
+Healthcare is safer today because of your decisions.
+Mission accomplished, Champion.</div>
+
+      <div class="stat-mini">
+        <div class="box"><div class="num">${state.missionsCompleted}</div><div class="lbl">Missions Completed</div></div>
+        <div class="box"><div class="num">${state.threatsNeutralized}</div><div class="lbl">Threats Neutralized</div></div>
+        <div class="box"><div class="num">${Object.keys(state.hospitalsProtected).length}</div><div class="lbl">Hospitals Protected</div></div>
+        <div class="box"><div class="num">${state.devicesSecured}</div><div class="lbl">Medical Devices Secured</div></div>
+        <div class="box"><div class="num">${state.recordsProtected.toLocaleString()}</div><div class="lbl">Patient Records Protected</div></div>
+        <div class="box"><div class="num">${state.reputation}</div><div class="lbl">Security Reputation</div></div>
+      </div>
+
+      <div id="portraitFlow"></div>
+    </div>
+  `;
+  showPhotoUploadStep();
+}
+
+function showPhotoUploadStep(){
+  const flow = document.getElementById('portraitFlow');
+  flow.innerHTML = `
+    <div class="portrait-box">
+      <h3 style="color:var(--green);margin:0 0 8px;">📸 Create Your Champion Portrait</h3>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px;">Upload a photo of your face. We'll crop it into a medallion and place it front and center — holding the trophy you just earned.</p>
+      <input type="file" id="photoInput" accept="image/*" style="display:none;">
+      <button class="primary-btn" id="pickPhotoBtn">Upload Photo</button>
+      <div style="margin-top:14px;">
+        <button class="ghost-btn" id="skipPhotoBtn">Skip for now — go straight to Legend Mode</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('pickPhotoBtn').onclick = ()=> document.getElementById('photoInput').click();
+  document.getElementById('photoInput').onchange = (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=> showCropStep(img);
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  document.getElementById('skipPhotoBtn').onclick = ()=> showLegendButton();
+}
+
+let cropState = null;
+function showCropStep(img){
+  const flow = document.getElementById('portraitFlow');
+  flow.innerHTML = `
+    <div class="portrait-box">
+      <h3 style="color:var(--green);margin:0 0 8px;">Frame Your Face</h3>
+      <p style="color:var(--muted);font-size:13px;margin:0 0 12px;">Drag to reposition, use the slider to zoom, then confirm.</p>
+      <div class="cropper-wrap">
+        <canvas id="cropCanvas" width="360" height="360"></canvas>
+      </div>
+      <input type="range" id="zoomRange" min="100" max="300" value="100" style="width:100%;margin-top:14px;">
+      <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="primary-btn" id="confirmCropBtn">Use This Photo</button>
+        <button class="ghost-btn" id="retakeBtn">Choose Different Photo</button>
+      </div>
+    </div>
+  `;
+  const canvas = document.getElementById('cropCanvas');
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const coverScale = Math.max(size/img.width, size/img.height);
+  cropState = {img, scale: coverScale, baseScale: coverScale, offX: size/2, offY: size/2, dragging:false, lastX:0, lastY:0};
+
+  function draw(){
+    ctx.clearRect(0,0,size,size);
+    ctx.save();
+    ctx.fillStyle = '#0c1712';
+    ctx.fillRect(0,0,size,size);
+    const s = cropState.scale;
+    const w = cropState.img.width*s, h = cropState.img.height*s;
+    ctx.drawImage(cropState.img, cropState.offX - w/2, cropState.offY - h/2, w, h);
+    // dark mask outside circle
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.beginPath();
+    ctx.arc(size/2, size/2, size/2 - 4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+    ctx.strokeStyle = '#26ff8a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(size/2, size/2, size/2 - 4, 0, Math.PI*2);
+    ctx.stroke();
+  }
+  draw();
+
+  const startDrag = (x,y)=>{ cropState.dragging = true; cropState.lastX = x; cropState.lastY = y; };
+  const moveDrag = (x,y)=>{
+    if(!cropState.dragging) return;
+    cropState.offX += (x - cropState.lastX);
+    cropState.offY += (y - cropState.lastY);
+    cropState.lastX = x; cropState.lastY = y;
+    draw();
+  };
+  const endDrag = ()=>{ cropState.dragging = false; };
+
+  canvas.addEventListener('mousedown', e=>{ const r=canvas.getBoundingClientRect(); startDrag(e.clientX-r.left, e.clientY-r.top); });
+  window.addEventListener('mousemove', e=>{ const r=canvas.getBoundingClientRect(); moveDrag(e.clientX-r.left, e.clientY-r.top); });
+  window.addEventListener('mouseup', endDrag);
+  canvas.addEventListener('touchstart', e=>{ const r=canvas.getBoundingClientRect(); const t=e.touches[0]; startDrag(t.clientX-r.left, t.clientY-r.top); }, {passive:true});
+  canvas.addEventListener('touchmove', e=>{ const r=canvas.getBoundingClientRect(); const t=e.touches[0]; moveDrag(t.clientX-r.left, t.clientY-r.top); }, {passive:true});
+  canvas.addEventListener('touchend', endDrag);
+
+  document.getElementById('zoomRange').oninput = (e)=>{
+    cropState.scale = cropState.baseScale * (e.target.value/100);
+    draw();
+  };
+  document.getElementById('confirmCropBtn').onclick = ()=>{
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = 480; outCanvas.height = 480;
+    const octx = outCanvas.getContext('2d');
+    const scaleUp = 480/size;
+    octx.save();
+    octx.beginPath();
+    octx.arc(240,240,240,0,Math.PI*2);
+    octx.clip();
+    const s = cropState.scale*scaleUp;
+    const w = cropState.img.width*s, h = cropState.img.height*s;
+    octx.drawImage(cropState.img, (cropState.offX*scaleUp) - w/2, (cropState.offY*scaleUp) - h/2, w, h);
+    octx.restore();
+    const faceImg = new Image();
+    faceImg.onload = ()=> renderChampionPortrait(faceImg);
+    faceImg.src = outCanvas.toDataURL('image/png');
+  };
+  document.getElementById('retakeBtn').onclick = ()=> showPhotoUploadStep();
+}
+
+function renderChampionPortrait(faceImg){
+  const flow = document.getElementById('portraitFlow');
+  flow.innerHTML = `
+    <div class="portrait-box">
+      <canvas id="portraitCanvas" width="900" height="1250"></canvas>
+      <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="primary-btn" id="downloadPortraitBtn">⬇ Download My Portrait</button>
+        <button class="ghost-btn" id="reCropBtn">Re-frame Photo</button>
+      </div>
+    </div>
+  `;
+  drawPortrait(document.getElementById('portraitCanvas'), faceImg);
+  document.getElementById('downloadPortraitBtn').onclick = ()=>{
+    const canvas = document.getElementById('portraitCanvas');
+    const link = document.createElement('a');
+    link.download = `solventum-security-champion-${(state.name||'champion').replace(/\s+/g,'_')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+  document.getElementById('reCropBtn').onclick = ()=> showCropStep(cropState.img);
+  showLegendButton();
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function drawStar(ctx,cx,cy,r,color){
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const rad = i%2===0 ? r : r*0.45;
+    const ang = Math.PI/5*i - Math.PI/2;
+    ctx.lineTo(Math.cos(ang)*rad, Math.sin(ang)*rad);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPortrait(canvas, faceImg){
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  // background
+  ctx.fillStyle = '#050a08';
+  ctx.fillRect(0,0,W,H);
+  const bgGlow = ctx.createRadialGradient(W/2,470,50,W/2,470,W*0.9);
+  bgGlow.addColorStop(0,'rgba(38,255,138,0.22)');
+  bgGlow.addColorStop(0.5,'rgba(38,255,138,0.06)');
+  bgGlow.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = bgGlow;
+  ctx.fillRect(0,0,W,H);
+
+  // light rays
+  ctx.save();
+  ctx.translate(W/2, 470);
+  for(let i=0;i<16;i++){
+    ctx.save();
+    ctx.rotate((Math.PI*2/16)*i);
+    ctx.fillStyle = i%2===0 ? 'rgba(38,255,138,0.05)' : 'rgba(255,208,84,0.04)';
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,650,-0.05,0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // confetti + stars (deterministic pseudo-random)
+  let seed = 42;
+  function srand(){ seed = (seed*9301+49297)%233280; return seed/233280; }
+  const colors = ['#26ff8a','#ffd054','#3fa9ff','#ff8fa3'];
+  for(let i=0;i<70;i++){
+    const x = srand()*W, y = srand()*H*0.85;
+    const c = colors[Math.floor(srand()*colors.length)];
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(srand()*Math.PI);
+    ctx.fillStyle = c;
+    ctx.globalAlpha = 0.55;
+    if(srand()>0.5) ctx.fillRect(-4,-2,8,4);
+    else { ctx.beginPath(); ctx.arc(0,0,3,0,Math.PI*2); ctx.fill(); }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  drawStar(ctx, 120, 150, 14, 'rgba(255,208,84,0.6)');
+  drawStar(ctx, W-110, 170, 10, 'rgba(38,255,138,0.5)');
+  drawStar(ctx, 90, 780, 12, 'rgba(63,169,255,0.5)');
+  drawStar(ctx, W-90, 800, 16, 'rgba(255,208,84,0.5)');
+
+  // header
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#9fd9b8';
+  ctx.font = '18px Consolas, monospace';
+  ctx.fillText('SOLVENTUM SECURITY OPERATIONS', W/2, 60);
+
+  ctx.font = 'bold 46px Consolas, monospace';
+  const titleGrad = ctx.createLinearGradient(W/2-220,0,W/2+220,0);
+  titleGrad.addColorStop(0,'#ffd054');
+  titleGrad.addColorStop(0.5,'#fff6d8');
+  titleGrad.addColorStop(1,'#ffd054');
+  ctx.fillStyle = titleGrad;
+  ctx.fillText('SECURITY CHAMPION', W/2, 118);
+
+  // ===== torso/shoulders =====
+  const torsoTopY = 560, torsoBotY = 900;
+  const torsoGrad = ctx.createLinearGradient(0,torsoTopY,0,torsoBotY);
+  torsoGrad.addColorStop(0,'#1fae4a');
+  torsoGrad.addColorStop(1,'#0b3d1f');
+  ctx.fillStyle = torsoGrad;
+  ctx.beginPath();
+  ctx.moveTo(W/2-260, torsoBotY);
+  ctx.quadraticCurveTo(W/2-300, torsoTopY+90, W/2-130, torsoTopY);
+  ctx.lineTo(W/2+130, torsoTopY);
+  ctx.quadraticCurveTo(W/2+300, torsoTopY+90, W/2+260, torsoBotY);
+  ctx.closePath();
+  ctx.fill();
+
+  // shield badge on chest
+  ctx.save();
+  ctx.translate(W/2, 800);
+  ctx.beginPath();
+  ctx.moveTo(0,-40);
+  ctx.quadraticCurveTo(38,-30,38,-5);
+  ctx.quadraticCurveTo(38,35,0,55);
+  ctx.quadraticCurveTo(-38,35,-38,-5);
+  ctx.quadraticCurveTo(-38,-30,0,-40);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.fill();
+  ctx.fillStyle = '#0b3d1f';
+  ctx.font = 'bold 44px Consolas, monospace';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('S', 0, 2);
+  ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+
+  // ===== arms holding trophy =====
+  ctx.fillStyle = '#17974a';
+  ctx.beginPath();
+  ctx.moveTo(W/2-235, torsoBotY-40);
+  ctx.quadraticCurveTo(W/2-260, torsoTopY+140, W/2-95, torsoTopY+70);
+  ctx.lineTo(W/2-70, torsoTopY+110);
+  ctx.quadraticCurveTo(W/2-190, torsoTopY+200, W/2-190, torsoBotY-20);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(W/2+235, torsoBotY-40);
+  ctx.quadraticCurveTo(W/2+260, torsoTopY+140, W/2+95, torsoTopY+70);
+  ctx.lineTo(W/2+70, torsoTopY+110);
+  ctx.quadraticCurveTo(W/2+190, torsoTopY+200, W/2+190, torsoBotY-20);
+  ctx.closePath();
+  ctx.fill();
+
+  // ===== trophy =====
+  const tcx = W/2, baseY = 760;
+  // base plaque
+  ctx.fillStyle = '#8a5a1f';
+  roundRect(ctx, tcx-95, baseY, 190, 28, 5); ctx.fill();
+  ctx.fillStyle = '#caa24a';
+  roundRect(ctx, tcx-75, baseY-16, 150, 20, 4); ctx.fill();
+  // stem
+  const stemGrad = ctx.createLinearGradient(tcx-20,0,tcx+20,0);
+  stemGrad.addColorStop(0,'#caa24a'); stemGrad.addColorStop(0.5,'#fff0b8'); stemGrad.addColorStop(1,'#caa24a');
+  ctx.fillStyle = stemGrad;
+  roundRect(ctx, tcx-18, baseY-90, 36, 78, 6); ctx.fill();
+  // cup bowl
+  ctx.beginPath();
+  ctx.moveTo(tcx-70, baseY-95);
+  ctx.quadraticCurveTo(tcx-90, baseY-220, tcx-40, baseY-280);
+  ctx.lineTo(tcx+40, baseY-280);
+  ctx.quadraticCurveTo(tcx+90, baseY-220, tcx+70, baseY-95);
+  ctx.closePath();
+  const cupGrad = ctx.createLinearGradient(tcx-70,0,tcx+70,0);
+  cupGrad.addColorStop(0,'#caa24a'); cupGrad.addColorStop(0.35,'#fff6d8'); cupGrad.addColorStop(0.65,'#ffe9a8'); cupGrad.addColorStop(1,'#caa24a');
+  ctx.fillStyle = cupGrad;
+  ctx.fill();
+  // handles
+  ctx.strokeStyle = '#caa24a';
+  ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.arc(tcx-78, baseY-190, 34, -0.4, 1.6); ctx.stroke();
+  ctx.beginPath(); ctx.arc(tcx+78, baseY-190, 34, Math.PI-1.6, Math.PI+0.4); ctx.stroke();
+  // star on cup
+  drawStar(ctx, tcx, baseY-210, 20, '#0b3d1f');
+  // shine
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(tcx-45, baseY-260); ctx.lineTo(tcx-25, baseY-110); ctx.stroke();
+
+  // ===== face medallion =====
+  const faceCX = W/2, faceCY = 300, faceR = 148;
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,208,84,0.6)';
+  ctx.shadowBlur = 40;
+  ctx.beginPath();
+  ctx.arc(faceCX, faceCY, faceR+14, 0, Math.PI*2);
+  ctx.fillStyle = '#0b1410';
+  ctx.fill();
+  ctx.restore();
+
+  // laurel leaves either side
+  function leaf(x,y,rot,scale,flip){
+    ctx.save();
+    ctx.translate(x,y); ctx.rotate(rot); ctx.scale(flip? -scale:scale, scale);
+    ctx.fillStyle = '#3fae6a';
+    ctx.beginPath();
+    ctx.ellipse(0,0,20,9,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+  for(let i=0;i<7;i++){
+    const t = i/6;
+    leaf(faceCX-faceR-30 - t*18, faceCY+70-t*90, -0.9+t*0.6, 1-t*0.15, false);
+    leaf(faceCX+faceR+30 + t*18, faceCY+70-t*90, 0.9-t*0.6, 1-t*0.15, true);
+  }
+
+  if(faceImg){
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(faceCX, faceCY, faceR, 0, Math.PI*2);
+    ctx.clip();
+    ctx.drawImage(faceImg, faceCX-faceR, faceCY-faceR, faceR*2, faceR*2);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#123a24';
+    ctx.beginPath(); ctx.arc(faceCX,faceCY,faceR,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#26ff8a';
+    ctx.font = 'bold 90px Consolas, monospace';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText((state.name||'?').charAt(0).toUpperCase(), faceCX, faceCY+8);
+    ctx.textBaseline='alphabetic';
+  }
+  const ringGrad = ctx.createLinearGradient(faceCX-faceR,0,faceCX+faceR,0);
+  ringGrad.addColorStop(0,'#caa24a'); ringGrad.addColorStop(0.5,'#fff6d8'); ringGrad.addColorStop(1,'#caa24a');
+  ctx.strokeStyle = ringGrad;
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(faceCX, faceCY, faceR, 0, Math.PI*2); ctx.stroke();
+
+  // ribbon banner
+  const ribbonY = 970;
+  ctx.fillStyle = '#0f6b3c';
+  roundRect(ctx, W/2-260, ribbonY, 520, 62, 8); ctx.fill();
+  ctx.fillStyle = '#0b3d1f';
+  ctx.beginPath(); ctx.moveTo(W/2-260,ribbonY); ctx.lineTo(W/2-300,ribbonY+31); ctx.lineTo(W/2-260,ribbonY+62); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(W/2+260,ribbonY); ctx.lineTo(W/2+300,ribbonY+31); ctx.lineTo(W/2+260,ribbonY+62); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#eafbee';
+  ctx.font = 'bold 28px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText((state.name || 'CHAMPION').toUpperCase(), W/2, ribbonY+41);
+
+  ctx.fillStyle = '#9fd9b8';
+  ctx.font = '17px Consolas, monospace';
+  ctx.fillText(`${state.team || 'Solventum'}  ·  ${RANKS[RANKS.length-1].name}`, W/2, ribbonY+95);
+
+  // stats row
+  const stats = [
+    [`${state.missionsCompleted}`,'MISSIONS'],
+    [`${state.threatsNeutralized}`,'THREATS STOPPED'],
+    [`${Object.keys(state.hospitalsProtected).length}`,'SITES PROTECTED'],
+    [`${state.reputation}`,'REPUTATION']
+  ];
+  const statY = ribbonY+150, statW = 480/4;
+  stats.forEach((s,i)=>{
+    const x = W/2 - 240 + statW*i + statW/2;
+    ctx.font = 'bold 26px Consolas, monospace';
+    ctx.fillStyle = '#26ff8a';
+    ctx.fillText(s[0], x, statY);
+    ctx.font = '11px Consolas, monospace';
+    ctx.fillStyle = '#6f9081';
+    ctx.fillText(s[1], x, statY+20);
+  });
+
+  ctx.font = 'italic 16px Consolas, monospace';
+  ctx.fillStyle = '#d9f5e3';
+  ctx.fillText('"Healthcare is safer today because of your decisions."', W/2, statY+70);
+  ctx.font = '12px Consolas, monospace';
+  ctx.fillStyle = '#3d5a4b';
+  ctx.fillText('SOLVENTUM SECURITY OPERATIONS · GLOBAL SOC', W/2, statY+100);
+}
+
+function showLegendButton(){
+  const flow = document.getElementById('portraitFlow');
+  if(document.getElementById('legendBtn')) return;
+  const div = document.createElement('div');
+  div.style.marginTop = '18px';
+  div.innerHTML = `<button class="primary-btn" id="legendBtn">🌟 Enter Legend Mode</button>`;
+  flow.appendChild(div);
+  document.getElementById('legendBtn').onclick = ()=>{
+    state.legendMode = true;
+    saveState();
+    nextMission();
+  };
+}
+
+init();
+</script>
+</body>
+</html>
